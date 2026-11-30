@@ -33,6 +33,7 @@ class Args:
     verbose: bool = False
     http2: bool = False
     cert_dir: InitVar[Path | None] = None
+    open_browser: bool = False
     browser_host: str = field(init=False, default=_LOOPBACK_HOST)
     ssl_certfile: Path | None = field(init=False, default=None)
     ssl_keyfile: Path | None = field(init=False, default=None)
@@ -48,6 +49,13 @@ class Args:
             help="追加监听的本机 IPv4 地址，可重复传入，始终监听 127.0.0.1",
         )
         parser.add_argument("--data-dir", help="程序数据目录，用于保存数据库、设置和缓存等，默认为 ~/.piperch")
+        parser.add_argument(
+            "--no-browser",
+            dest="open_browser",
+            action="store_false",
+            default=True,
+            help="启动时不自动打开浏览器",
+        )
         parser.add_argument("--verbose", action="store_true", help="输出每个 HTTP 请求的访问日志")
         parser.add_argument("--http2", action="store_true", help="在 HTTPS 上启用实验性 HTTP/2，需要 --cert-dir")
         parser.add_argument("--cert-dir", type=Path, metavar="DIR", help="包含 PEM 证书链和私钥的 HTTPS 目录")
@@ -255,7 +263,7 @@ def _bind_sockets(hosts: Sequence[str], port: int) -> list[socket.socket]:
     return sockets
 
 
-def run_server(args: Args, *, open_browser: bool = False) -> None:
+def run_server(args: Args) -> None:
     import uvicorn
 
     from .app import create_app
@@ -266,6 +274,7 @@ def run_server(args: Args, *, open_browser: bool = False) -> None:
     scheme = "https" if args.ssl_certfile is not None else "http"
     lifecycle = _ServerLifecycle()
     hosts = tuple(dict.fromkeys((_LOOPBACK_HOST, *args.hosts)))
+    open_browser = args.open_browser
     watcher_started = False
     while True:
         control = AppControl(
@@ -327,6 +336,5 @@ def run_server(args: Args, *, open_browser: bool = False) -> None:
 
 
 def main() -> NoReturn:
-    arguments = Args.parse()
-    run_server(arguments, open_browser=True)
+    run_server(Args.parse())
     raise SystemExit(0)
