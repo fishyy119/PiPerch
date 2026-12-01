@@ -197,7 +197,7 @@ function pushQuery(changes: Record<string, string | string[] | undefined>, reset
     if (resetPage && key === 'page') return false
     return value !== '' && value !== undefined && (!Array.isArray(value) || value.length > 0)
   })
-  void router.push({ query: Object.fromEntries(entries) })
+  void router.push({ query: Object.fromEntries(entries) }).then(() => window.scrollTo({ top: 0 }))
 }
 
 function submitSearch() {
@@ -243,7 +243,6 @@ function clearFilters() {
 
 function setPage(page: number) {
   pushQuery({ page: String(page) }, false)
-  window.scrollTo({ top: 0 })
 }
 
 function selectAdjacentPage(offset: -1 | 1) {

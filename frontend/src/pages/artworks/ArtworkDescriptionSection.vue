@@ -18,11 +18,15 @@ const capsuleClasses = cn(
 )
 
 function filterByTag(tagId: number) {
-  void router.push({ path: '/gallery', query: { tagId: String(tagId) } })
+  void router
+    .push({ path: '/gallery', query: { tagId: String(tagId) } })
+    .then(() => window.scrollTo({ top: 0 }))
 }
 
 function filterByGroup(groupId: number) {
-  void router.push({ path: '/gallery', query: { groupId: String(groupId) } })
+  void router
+    .push({ path: '/gallery', query: { groupId: String(groupId) } })
+    .then(() => window.scrollTo({ top: 0 }))
 }
 </script>
 

@@ -83,10 +83,9 @@ async function confirmDelete() {
 }
 
 function viewGroup(groupId: number) {
-  void router.push({
-    path: '/gallery',
-    query: { groupId: String(groupId) },
-  })
+  void router
+    .push({ path: '/gallery', query: { groupId: String(groupId) } })
+    .then(() => window.scrollTo({ top: 0 }))
 }
 
 async function checkFavoriteSync() {

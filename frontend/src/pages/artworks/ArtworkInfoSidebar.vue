@@ -41,10 +41,9 @@ function updateAuthorFollowState(followed: boolean) {
 }
 
 function filterAuthor() {
-  void router.push({
-    path: '/gallery',
-    query: { authorId: String(props.artwork.authorId) },
-  })
+  void router
+    .push({ path: '/gallery', query: { authorId: String(props.artwork.authorId) } })
+    .then(() => window.scrollTo({ top: 0 }))
 }
 
 function searchAuthor() {
@@ -59,10 +58,9 @@ function searchAuthor() {
 
 function filterSeries() {
   if (props.artwork.seriesId === null) return
-  void router.push({
-    path: '/gallery',
-    query: { seriesId: String(props.artwork.seriesId) },
-  })
+  void router
+    .push({ path: '/gallery', query: { seriesId: String(props.artwork.seriesId) } })
+    .then(() => window.scrollTo({ top: 0 }))
 }
 
 function copyArtworkId() {

@@ -54,6 +54,11 @@ function selectRandomArtwork() {
   void openRandomArtwork()
 }
 
+function selectNavigation(event: MouseEvent, path: string) {
+  mobileOpen.value = false
+  if (path === '/gallery' && event.defaultPrevented) window.scrollTo({ top: 0 })
+}
+
 const pageTitle = computed(() =>
   typeof route.meta.title === 'string' ? route.meta.title : 'PiPerch',
 )
@@ -85,7 +90,7 @@ const navigation = [
       "
     >
       <div class="flex h-16 items-center justify-between border-b px-5">
-        <RouterLink to="/gallery" class="flex items-center gap-3" @click="mobileOpen = false">
+        <div class="flex items-center gap-3">
           <span
             class="grid size-9 place-items-center rounded-xl bg-primary font-bold text-primary-foreground"
             >P</span
@@ -94,7 +99,7 @@ const navigation = [
             <strong class="block leading-tight">PiPerch</strong>
             <small class="text-muted-foreground">Local Pixiv Library</small>
           </span>
-        </RouterLink>
+        </div>
         <button class="lg:hidden" type="button" @click="mobileOpen = false">
           <X :size="20" />
         </button>
@@ -106,7 +111,7 @@ const navigation = [
           :to="item.to"
           class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition hover:bg-accent/10 hover:text-foreground"
           active-class="bg-accent/15! text-foreground!"
-          @click="mobileOpen = false"
+          @click="selectNavigation($event, item.to)"
         >
           <component :is="item.icon" :size="19" />
           {{ item.label }}
