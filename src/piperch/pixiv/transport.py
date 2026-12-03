@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, cast
 from urllib.parse import urlparse
 
 import anyio
-import httpx
+import httpx2
 from anyio import to_thread
 
 from piperch.errors import UpstreamError
@@ -77,7 +77,7 @@ def _csrf_token_from_html(document: str) -> str | None:
 
 
 class PixivTransport:
-    """集中处理 HTTPX 生命周期、限速、重试和下载主机校验。"""
+    """集中处理 HTTPX2 生命周期、限速、重试和下载主机校验。"""
 
     def __init__(self, *, proxy_url: str | None, request_interval_ms: int) -> None:
         self._http = HttpClientLifecycle(self._build_client, proxy_url)
@@ -88,12 +88,12 @@ class PixivTransport:
         self._cached_csrf_token: str | None = None
 
     @staticmethod
-    def _build_client(proxy_url: str | None) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
+    def _build_client(proxy_url: str | None) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
             proxy=proxy_url,
             follow_redirects=True,
-            timeout=httpx.Timeout(connect=10, read=60, write=60, pool=10),
-            limits=httpx.Limits(max_connections=12, max_keepalive_connections=6),
+            timeout=httpx2.Timeout(connect=10, read=60, write=60, pool=10),
+            limits=httpx2.Limits(max_connections=12, max_keepalive_connections=6),
             headers={
                 "Accept": "application/json, text/plain, */*",
                 "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"),
@@ -113,7 +113,7 @@ class PixivTransport:
         path: str,
         *,
         cookie: str | None,
-        params: httpx.QueryParams | Mapping[str, str | int] | None = None,
+        params: httpx2.QueryParams | Mapping[str, str | int] | None = None,
     ) -> Mapping[str, object] | Sequence[object]:
         async with self._metadata_lock:
             remaining = self._request_interval - (time.monotonic() - self._last_metadata_request)
@@ -281,7 +281,7 @@ class PixivTransport:
                             raise UpstreamError("thumbnail_too_large", "Pixiv 缩略图文件过大。")
                         chunks.append(chunk)
                     return b"".join(chunks), media_type
-            except httpx.HTTPStatusError as error:
+            except httpx2.HTTPStatusError as error:
                 if not self._is_retryable_status(error.response.status_code):
                     raise UpstreamError(
                         "pixiv_http_error",
@@ -290,7 +290,7 @@ class PixivTransport:
                 if attempt == 2:
                     raise UpstreamError("thumbnail_failed", "缩略图加载失败。") from error
                 await self._retry_delay(attempt, error.response)
-            except httpx.HTTPError as error:
+            except httpx2.HTTPError as error:
                 if attempt == 2:
                     raise UpstreamError("thumbnail_failed", "缩略图加载失败。") from error
                 await self._retry_delay(attempt)
@@ -327,7 +327,7 @@ class PixivTransport:
                 if error.code not in {"empty_download", "truncated_download"} or attempt == 2:
                     raise
                 await self._retry_delay(attempt)
-            except httpx.HTTPStatusError as error:
+            except httpx2.HTTPStatusError as error:
                 part.unlink(missing_ok=True)
                 if not self._is_retryable_status(error.response.status_code):
                     raise UpstreamError(
@@ -337,7 +337,7 @@ class PixivTransport:
                 if attempt == 2:
                     raise UpstreamError("download_failed", "媒体下载重试后仍然失败。") from error
                 await self._retry_delay(attempt, error.response)
-            except httpx.HTTPError as error:
+            except httpx2.HTTPError as error:
                 part.unlink(missing_ok=True)
                 if attempt == 2:
                     raise UpstreamError("download_failed", "媒体下载重试后仍然失败。") from error
@@ -350,11 +350,11 @@ class PixivTransport:
         url: str,
         *,
         cookie: str | None,
-        params: httpx.QueryParams | Mapping[str, str | int] | None = None,
+        params: httpx2.QueryParams | Mapping[str, str | int] | None = None,
         data: Mapping[str, str | int] | None = None,
         json: Mapping[str, object] | None = None,
         headers: Mapping[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         for attempt in range(3):
             try:
                 request_headers = self._cookie_headers(cookie)
@@ -372,7 +372,7 @@ class PixivTransport:
                 self._validate_api_url(str(response.url))
                 await self._raise_for_status(response)
                 return response
-            except httpx.HTTPStatusError as error:
+            except httpx2.HTTPStatusError as error:
                 if not self._is_retryable_status(error.response.status_code):
                     raise UpstreamError(
                         "pixiv_http_error",
@@ -381,14 +381,14 @@ class PixivTransport:
                 if attempt == 2:
                     raise UpstreamError("pixiv_unreachable", "Pixiv 服务暂时不可用。") from error
                 await self._retry_delay(attempt, error.response)
-            except httpx.HTTPError as error:
+            except httpx2.HTTPError as error:
                 if attempt == 2:
                     raise UpstreamError("pixiv_unreachable", "无法连接 Pixiv。") from error
                 await self._retry_delay(attempt)
         raise UpstreamError("pixiv_unreachable", "无法连接 Pixiv。")
 
     @staticmethod
-    async def _raise_for_status(response: httpx.Response) -> None:
+    async def _raise_for_status(response: httpx2.Response) -> None:
         if response.status_code < 400:
             return
         if response.status_code in {401, 403, 404}:
@@ -405,7 +405,7 @@ class PixivTransport:
         return status_code in {408, 429} or status_code >= 500
 
     @staticmethod
-    async def _retry_delay(attempt: int, response: httpx.Response | None = None) -> None:
+    async def _retry_delay(attempt: int, response: httpx2.Response | None = None) -> None:
         delay = float(2**attempt)
         retry_after = response.headers.get("retry-after") if response is not None else None
         if retry_after:

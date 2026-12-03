@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
 
-    import httpx
+    import httpx2
 
 
 class HttpClientLifecycle:
-    def __init__(self, factory: Callable[[str | None], httpx.AsyncClient], proxy_url: str | None) -> None:
+    def __init__(self, factory: Callable[[str | None], httpx2.AsyncClient], proxy_url: str | None) -> None:
         self._factory = factory
         self._client = factory(proxy_url)
         self._proxy_url = proxy_url
@@ -24,7 +24,7 @@ class HttpClientLifecycle:
         self._closed = False
 
     @asynccontextmanager
-    async def use(self) -> AsyncGenerator[httpx.AsyncClient]:
+    async def use(self) -> AsyncGenerator[httpx2.AsyncClient]:
         async with self._condition:
             await self._condition.wait_for(lambda: not self._switching)
             if self._closed:

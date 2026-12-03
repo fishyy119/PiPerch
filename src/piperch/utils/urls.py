@@ -1,6 +1,6 @@
 from urllib.parse import urlsplit, urlunsplit
 
-import httpx
+import httpx2
 
 
 def normalize_proxy_url(url: str | None) -> str | None:
@@ -15,8 +15,8 @@ def normalize_proxy_url(url: str | None) -> str | None:
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("代理地址必须使用 http:// 或 https://。")
     try:
-        httpx.Proxy(normalized)
-    except (httpx.InvalidURL, ValueError) as error:
+        httpx2.Proxy(normalized)
+    except (httpx2.InvalidURL, ValueError) as error:
         raise ValueError("代理地址格式无效。") from error
     return normalized
 

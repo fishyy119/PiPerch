@@ -5,7 +5,7 @@ import math
 from typing import TYPE_CHECKING, cast
 from urllib.parse import quote
 
-import httpx
+import httpx2
 
 from piperch.domain.artworks import ArtworkType, RemoteArtwork, UgoiraFrame
 from piperch.domain.bookmarks import (
@@ -386,7 +386,7 @@ class PixivClient:
 
         # 用户主页只返回作品 ID，预览所需的卡片元数据可以一次批量取得。逐个读取完整作品
         # 会为每项额外请求详情和分页数据，在默认限速下单页需要一分钟左右。
-        params = httpx.QueryParams({"ids[]": tuple(str(artwork_id) for artwork_id in selected), "lang": "zh"})
+        params = httpx2.QueryParams({"ids[]": tuple(str(artwork_id) for artwork_id in selected), "lang": "zh"})
         cards = _mapping(
             await self._transport.get_body(
                 f"/ajax/user/{user_id}/illusts",

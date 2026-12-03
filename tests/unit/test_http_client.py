@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
+import httpx2
 import pytest
 
 from piperch.utils.http_client import HttpClientLifecycle
@@ -10,12 +10,12 @@ from piperch.utils.http_client import HttpClientLifecycle
 
 @pytest.mark.asyncio
 async def test_cancelled_proxy_change_keeps_requests_usable_and_releases_clients() -> None:
-    clients: list[httpx.AsyncClient] = []
+    clients: list[httpx2.AsyncClient] = []
 
-    def build(proxy_url: str | None) -> httpx.AsyncClient:
-        client = httpx.AsyncClient(
-            transport=httpx.MockTransport(
-                lambda _request: httpx.Response(200, text=proxy_url or "direct"),
+    def build(proxy_url: str | None) -> httpx2.AsyncClient:
+        client = httpx2.AsyncClient(
+            transport=httpx2.MockTransport(
+                lambda _request: httpx2.Response(200, text=proxy_url or "direct"),
             )
         )
         clients.append(client)

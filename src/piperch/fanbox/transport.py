@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, cast
 from urllib.parse import urljoin, urlsplit
 
 import anyio
-import httpx
+import httpx2
 from anyio import to_thread
 from PIL import Image
 
@@ -34,12 +34,12 @@ class FanboxTransport:
         self._last_request = 0.0
 
     @staticmethod
-    def _build_client(proxy_url: str | None) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
+    def _build_client(proxy_url: str | None) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
             proxy=proxy_url,
             follow_redirects=False,
-            timeout=httpx.Timeout(connect=10, read=60, write=60, pool=10),
-            limits=httpx.Limits(max_connections=12, max_keepalive_connections=6),
+            timeout=httpx2.Timeout(connect=10, read=60, write=60, pool=10),
+            limits=httpx2.Limits(max_connections=12, max_keepalive_connections=6),
             headers={"User-Agent": "PiPerch", "Referer": f"{BASE_URL}/"},
         )
 
@@ -67,7 +67,7 @@ class FanboxTransport:
             raise UpstreamError("unsafe_fanbox_url", "FANBOX 资源地址不是受信任的归档 HTTPS 地址。")
 
     @asynccontextmanager
-    async def _response(self, url: str) -> AsyncGenerator[httpx.Response]:
+    async def _response(self, url: str) -> AsyncGenerator[httpx2.Response]:
         async with self._http.use() as client:
             for _redirect in range(6):
                 self._validate_url(url)
@@ -91,7 +91,7 @@ class FanboxTransport:
                         async with self._response(url) as response:
                             await response.aread()
                             return cast("object", response.json()) if json_response else response.text
-                    except httpx.HTTPStatusError as error:
+                    except httpx2.HTTPStatusError as error:
                         if error.response.status_code == 404:
                             raise UpstreamError(
                                 "fanbox_not_found", "归档中未找到该 FANBOX 作者或投稿。", 404
@@ -100,7 +100,7 @@ class FanboxTransport:
                             raise UpstreamError(
                                 "fanbox_http_error", f"FANBOX 归档返回了 HTTP {error.response.status_code}。"
                             ) from error
-                    except httpx.HTTPError as error:
+                    except httpx2.HTTPError as error:
                         if attempt == 2:
                             raise UpstreamError("fanbox_request_failed", "FANBOX 归档请求失败。") from error
                     except (json.JSONDecodeError, UnicodeDecodeError) as error:
@@ -130,7 +130,7 @@ class FanboxTransport:
                         raise UpstreamError("thumbnail_too_large", "FANBOX 预览图片过大。")
                     chunks.append(chunk)
                 return b"".join(chunks), mime
-        except httpx.HTTPError as error:
+        except httpx2.HTTPError as error:
             raise UpstreamError("fanbox_preview_failed", "FANBOX 预览加载失败。") from error
 
     async def download(self, url: str, target: Path) -> tuple[str, int]:
@@ -159,14 +159,14 @@ class FanboxTransport:
                     mime = await to_thread.run_sync(self._validate_image, part) or mime
                     part.replace(target)
                     return mime, size
-                except (httpx.HTTPError, UpstreamError) as error:
+                except (httpx2.HTTPError, UpstreamError) as error:
                     if isinstance(error, UpstreamError) and error.code != "truncated_download":
                         raise
-                    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 404:
+                    if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code == 404:
                         raise UpstreamError(
                             "fanbox_image_not_found", "归档中的 FANBOX 图片资源不存在。", 404
                         ) from error
-                    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code not in {
+                    if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code not in {
                         429,
                         500,
                         502,

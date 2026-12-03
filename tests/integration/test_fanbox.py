@@ -3,10 +3,10 @@ from __future__ import annotations
 from io import BytesIO
 from typing import TYPE_CHECKING
 
-import httpx
+import httpx2
 import pytest
-import respx
 from PIL import Image
+from tests.support import mock_get_requests
 
 from piperch.domain.downloads import ItemState
 from piperch.domain.sources import ArtworkSource
@@ -55,14 +55,13 @@ async def test_fanbox_download_preserves_originals_and_stores_missing_image_prev
 
     monkeypatch.setattr(container.pixiv, "sync_bookmark_state", record_bookmark)
     container.settings.patch(auto_bookmark_on_download=True, webp_enabled=False)
-    with respx.mock(assert_all_called=False) as upstream:
-        upstream.get("https://pawchive.pw/api/v1/fanbox/user/100/profile").mock(
-            return_value=httpx.Response(200, json={"id": "100", "service": "fanbox", "name": "Artist"})
+    with mock_get_requests(assert_all_called=False) as upstream:
+        upstream.get(
+            "https://pawchive.pw/api/v1/fanbox/user/100/profile",
+            response=httpx2.Response(200, json={"id": "100", "service": "fanbox", "name": "Artist"}),
         )
-        upstream.get("https://pawchive.pw/api/v1/fanbox/user/100/post/701").mock(
-            return_value=httpx.Response(200, json=post)
-        )
-        upstream.get(f"https://n2.pawchive.pw/data{files[1]['path']}").mock(return_value=httpx.Response(404))
+        upstream.get("https://pawchive.pw/api/v1/fanbox/user/100/post/701", response=httpx2.Response(200, json=post))
+        upstream.get(f"https://n2.pawchive.pw/data{files[1]['path']}", response=httpx2.Response(404))
         for url, content in zip(
             (
                 f"https://file.pawchive.pw/data{files[0]['path']}",
@@ -71,9 +70,7 @@ async def test_fanbox_download_preserves_originals_and_stores_missing_image_prev
             images,
             strict=True,
         ):
-            upstream.get(url).mock(
-                return_value=httpx.Response(200, content=content, headers={"content-type": "image/png"})
-            )
+            upstream.get(url, response=httpx2.Response(200, content=content, headers={"content-type": "image/png"}))
 
         service = ArtworkDownloadService(
             container.paths,
@@ -111,18 +108,23 @@ async def test_fanbox_pagination_preserves_empty_website_pages_after_image_filte
     posts[50].update(attachments=[image], has_full=False)
     posts[51].update(attachments=[image], has_full=True)
     try:
-        with respx.mock(assert_all_called=False) as upstream:
-            upstream.get("https://pawchive.pw/api/v1/fanbox/user/100/profile").mock(
-                return_value=httpx.Response(200, json={"id": "100", "service": "fanbox", "name": "Artist"})
+        with mock_get_requests(assert_all_called=False) as upstream:
+            upstream.get(
+                "https://pawchive.pw/api/v1/fanbox/user/100/profile",
+                response=httpx2.Response(200, json={"id": "100", "service": "fanbox", "name": "Artist"}),
             )
             for page in range(3):
-                upstream.get("https://pawchive.pw/api/v1/fanbox/user/100", params={"o": page * 50}).mock(
-                    return_value=httpx.Response(200, json=posts[page * 50 : (page + 1) * 50])
+                upstream.get(
+                    "https://pawchive.pw/api/v1/fanbox/user/100",
+                    params={"o": page * 50},
+                    response=httpx2.Response(200, json=posts[page * 50 : (page + 1) * 50]),
                 )
-                upstream.get("https://pawchive.pw/fanbox/user/100", params={"o": page * 50}).mock(
-                    return_value=httpx.Response(
+                upstream.get(
+                    "https://pawchive.pw/fanbox/user/100",
+                    params={"o": page * 50},
+                    response=httpx2.Response(
                         200, text=f"<small>Showing {page * 50 + 1} - {min((page + 1) * 50, 101)} of 101</small>"
-                    )
+                    ),
                 )
 
             first = await client.discover_user(100, 0)

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import httpx
+import httpx2
 import pytest
-import respx
+from tests.support import mock_get_requests
 
 from piperch.domain.bookmarks import BookmarkFolderKind, BookmarkFolderReference, BookmarkVisibility
 from piperch.errors import UpstreamError
@@ -43,12 +43,11 @@ def test_parse_pixiv_user_id_reads_phpsessid_prefix() -> None:
 
 @pytest.mark.asyncio
 async def test_discovery_recommendations_follow_recommended_ids_and_ignore_missing_metadata() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         route = router.get(
             "https://www.pixiv.net/ajax/discovery/artworks",
             params={"mode": "all", "limit": 100, "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -97,7 +96,7 @@ async def test_discovery_recommendations_follow_recommended_ids_and_ignore_missi
                         },
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -112,7 +111,7 @@ async def test_discovery_recommendations_follow_recommended_ids_and_ignore_missi
 
 @pytest.mark.asyncio
 async def test_search_preserves_upstream_pagination_after_filtering_candidates() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         route = router.get(
             "https://www.pixiv.net/ajax/search/artworks/keyword",
             params={
@@ -124,8 +123,7 @@ async def test_search_preserves_upstream_pagination_after_filtering_candidates()
                 "type": "all",
                 "lang": "zh",
             },
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -136,7 +134,7 @@ async def test_search_preserves_upstream_pagination_after_filtering_candidates()
                         }
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -152,12 +150,11 @@ async def test_search_preserves_upstream_pagination_after_filtering_candidates()
 
 @pytest.mark.asyncio
 async def test_follow_updates_reads_ordered_pages_and_stops_at_last_page() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         first_route = router.get(
             "https://www.pixiv.net/ajax/follow_latest/illust",
             params={"p": 1, "mode": "all", "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -173,13 +170,12 @@ async def test_follow_updates_reads_ordered_pages_and_stops_at_last_page() -> No
                         },
                     },
                 },
-            )
+            ),
         )
         last_route = router.get(
             "https://www.pixiv.net/ajax/follow_latest/illust",
             params={"p": 2, "mode": "all", "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -188,7 +184,7 @@ async def test_follow_updates_reads_ordered_pages_and_stops_at_last_page() -> No
                         "thumbnails": {"illust": [{"id": "101", "title": "末页作品", "userName": "作者丙"}]},
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -208,11 +204,10 @@ async def test_follow_updates_reads_ordered_pages_and_stops_at_last_page() -> No
 
 @pytest.mark.asyncio
 async def test_cookie_validation_does_not_retry_forbidden_response() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         route = router.get(
-            "https://www.pixiv.net/ajax/user/extra",
-            params={"lang": "zh"},
-        ).mock(return_value=httpx.Response(403))
+            "https://www.pixiv.net/ajax/user/extra", params={"lang": "zh"}, response=httpx2.Response(403)
+        )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
             valid = await client.validate_cookie("PHPSESSID=invalid")
@@ -233,15 +228,14 @@ async def test_cookie_validation_retries_rate_limit_and_respects_retry_after(
         delays.append(seconds)
 
     monkeypatch.setattr("piperch.pixiv.transport.asyncio.sleep", record_delay)
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         route = router.get(
             "https://www.pixiv.net/ajax/user/extra",
             params={"lang": "zh"},
-        ).mock(
-            side_effect=[
-                httpx.Response(429, headers={"Retry-After": "60"}),
-                httpx.Response(200, json={"error": False, "body": {}}),
-            ]
+            response=[
+                httpx2.Response(429, headers={"Retry-After": "60"}),
+                httpx2.Response(200, json={"error": False, "body": {}}),
+            ],
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -256,11 +250,10 @@ async def test_cookie_validation_retries_rate_limit_and_respects_retry_after(
 
 @pytest.mark.asyncio
 async def test_discover_user_fetches_preview_cards_in_one_batch() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         profile_route = router.get(
             "https://www.pixiv.net/ajax/user/42/profile/all",
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -269,13 +262,12 @@ async def test_discover_user_fetches_preview_cards_in_one_batch() -> None:
                         "manga": {"102": None},
                     },
                 },
-            )
+            ),
         )
         cards_route = router.get(
             "https://www.pixiv.net/ajax/user/42/illusts",
-            params=[("ids[]", "103"), ("ids[]", "102"), ("lang", "zh")],
-        ).mock(
-            return_value=httpx.Response(
+            params=(("ids[]", "103"), ("ids[]", "102"), ("lang", "zh")),
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -300,7 +292,7 @@ async def test_discover_user_fetches_preview_cards_in_one_batch() -> None:
                         },
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -325,9 +317,10 @@ async def test_discover_user_fetches_preview_cards_in_one_batch() -> None:
 
 @pytest.mark.asyncio
 async def test_list_user_artwork_ids_combines_illustrations_and_manga() -> None:
-    with respx.mock(assert_all_called=True) as router:
-        router.get("https://www.pixiv.net/ajax/user/42/profile/all").mock(
-            return_value=httpx.Response(
+    with mock_get_requests() as router:
+        router.get(
+            "https://www.pixiv.net/ajax/user/42/profile/all",
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -336,7 +329,7 @@ async def test_list_user_artwork_ids_combines_illustrations_and_manga() -> None:
                         "manga": {"102": None, "0": None},
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -356,12 +349,11 @@ async def test_followed_users_cache_keeps_public_and_private_authors() -> None:
         "acceptingRequests": 0,
         "lang": "zh",
     }
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         router.get(
             "https://www.pixiv.net/ajax/user/42/following",
             params={**common_params, "rest": "show"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -377,13 +369,12 @@ async def test_followed_users_cache_keeps_public_and_private_authors() -> None:
                         ],
                     },
                 },
-            )
+            ),
         )
         router.get(
             "https://www.pixiv.net/ajax/user/42/following",
             params={**common_params, "rest": "hide"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -395,7 +386,7 @@ async def test_followed_users_cache_keeps_public_and_private_authors() -> None:
                         ],
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -421,12 +412,11 @@ async def test_list_followed_users_requires_phpsessid() -> None:
 @pytest.mark.asyncio
 async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() -> None:
     common_params = {"tag": "", "offset": 0, "limit": 1, "lang": "zh"}
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         router.get(
             "https://www.pixiv.net/ajax/user/42/illusts/bookmark/tags",
             params={"lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -438,13 +428,12 @@ async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() ->
                         "private": [{"tag": "私藏", "cnt": 2}],
                     },
                 },
-            )
+            ),
         )
         router.get(
             "https://www.pixiv.net/ajax/user/42/illusts/bookmarks",
             params={**common_params, "rest": "show"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -453,13 +442,12 @@ async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() ->
                         "works": [],
                     },
                 },
-            )
+            ),
         )
         router.get(
             "https://www.pixiv.net/ajax/user/42/illusts/bookmarks",
             params={**common_params, "rest": "hide"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -468,7 +456,7 @@ async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() ->
                         "works": [],
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -496,7 +484,7 @@ async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() ->
 
 @pytest.mark.asyncio
 async def test_discover_bookmarks_uses_visibility_tag_and_page() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         route = router.get(
             "https://www.pixiv.net/ajax/user/42/illusts/bookmarks",
             params={
@@ -506,8 +494,7 @@ async def test_discover_bookmarks_uses_visibility_tag_and_page() -> None:
                 "rest": "hide",
                 "lang": "zh",
             },
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -528,7 +515,7 @@ async def test_discover_bookmarks_uses_visibility_tag_and_page() -> None:
                         ],
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -552,33 +539,30 @@ async def test_discover_bookmarks_uses_visibility_tag_and_page() -> None:
 @pytest.mark.asyncio
 async def test_list_bookmark_artwork_ids_pages_and_deduplicates_folders() -> None:
     common_url = "https://www.pixiv.net/ajax/user/42/illusts/bookmarks"
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         router.get(
             common_url,
             params={"tag": "风景", "offset": 0, "limit": 2, "rest": "show", "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={"error": False, "body": {"total": 3, "works": [{"id": "3"}, {"id": "2"}]}},
-            )
+            ),
         )
         router.get(
             common_url,
             params={"tag": "风景", "offset": 2, "limit": 2, "rest": "show", "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={"error": False, "body": {"total": 3, "works": [{"id": "1"}]}},
-            )
+            ),
         )
         router.get(
             common_url,
             params={"tag": "私藏", "offset": 0, "limit": 2, "rest": "hide", "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={"error": False, "body": {"total": 2, "works": [{"id": "2"}, {"id": "4"}]}},
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -628,9 +612,10 @@ async def test_list_bookmark_artwork_ids_rejects_more_than_safety_limit(
 
 @pytest.mark.asyncio
 async def test_discover_artworks_preserves_page_results_when_one_artwork_is_unavailable() -> None:
-    with respx.mock(assert_all_called=True) as router:
-        first_route = router.get("https://www.pixiv.net/ajax/illust/103").mock(
-            return_value=httpx.Response(
+    with mock_get_requests() as router:
+        first_route = router.get(
+            "https://www.pixiv.net/ajax/illust/103",
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -642,10 +627,11 @@ async def test_discover_artworks_preserves_page_results_when_one_artwork_is_unav
                         "urls": {"regular": "https://i.pximg.net/103.jpg"},
                     },
                 },
-            )
+            ),
         )
-        second_route = router.get("https://www.pixiv.net/ajax/illust/102").mock(
-            return_value=httpx.Response(
+        second_route = router.get(
+            "https://www.pixiv.net/ajax/illust/102",
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -657,10 +643,11 @@ async def test_discover_artworks_preserves_page_results_when_one_artwork_is_unav
                         "urls": {"small": "https://i.pximg.net/102.jpg"},
                     },
                 },
-            )
+            ),
         )
-        unavailable_route = router.get("https://www.pixiv.net/ajax/illust/104").mock(
-            return_value=httpx.Response(200, json={"error": True, "message": "作品已删除。"})
+        unavailable_route = router.get(
+            "https://www.pixiv.net/ajax/illust/104",
+            response=httpx2.Response(200, json={"error": True, "message": "作品已删除。"}),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -685,12 +672,11 @@ async def test_discover_artworks_preserves_page_results_when_one_artwork_is_unav
 
 @pytest.mark.asyncio
 async def test_discover_series_uses_embedded_thumbnail_metadata() -> None:
-    with respx.mock(assert_all_called=True) as router:
+    with mock_get_requests() as router:
         series_route = router.get(
             "https://www.pixiv.net/ajax/series/7",
             params={"p": 1, "lang": "zh"},
-        ).mock(
-            return_value=httpx.Response(
+            response=httpx2.Response(
                 200,
                 json={
                     "error": False,
@@ -719,7 +705,7 @@ async def test_discover_series_uses_embedded_thumbnail_metadata() -> None:
                         "illustSeries": [{"total": 2}],
                     },
                 },
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
@@ -747,13 +733,14 @@ async def test_fetch_thumbnail_rejects_untrusted_hosts() -> None:
 @pytest.mark.asyncio
 async def test_fetch_thumbnail_accepts_pximg_images() -> None:
     image = b"test-image"
-    with respx.mock(assert_all_called=True) as router:
-        route = router.get("https://i.pximg.net/example.jpg").mock(
-            return_value=httpx.Response(
+    with mock_get_requests() as router:
+        route = router.get(
+            "https://i.pximg.net/example.jpg",
+            response=httpx2.Response(
                 200,
                 headers={"Content-Type": "image/jpeg"},
                 content=image,
-            )
+            ),
         )
         client = PixivClient(proxy_url=None, request_interval_ms=0)
         try:
