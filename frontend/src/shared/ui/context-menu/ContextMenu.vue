@@ -6,6 +6,7 @@ import ContextMenuItems from './ContextMenuItems.vue'
 export interface ContextMenuOption {
   value: string
   label: string
+  title?: string | null
   disabled?: boolean
   danger?: boolean
   separatorBefore?: boolean

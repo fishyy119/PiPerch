@@ -80,6 +80,7 @@ function filterByGroup(groupId: number) {
           v-for="group in artwork.groups"
           :key="group.groupId"
           type="button"
+          :title="group.description || undefined"
           :class="cn(capsuleClasses, 'bg-primary/20')"
           @click="filterByGroup(group.groupId)"
           @contextmenu.prevent="writeToClipboard(group.name)"

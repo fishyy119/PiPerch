@@ -616,7 +616,7 @@ def test_local_groups_can_organize_non_favorite_artworks(
 
     detail = client.get(f"/api/artworks/{local_id}")
     assert detail.status_code == 200
-    assert detail.json()["groups"] == [{"groupId": local_group_id, "name": "本地分组"}]
+    assert detail.json()["groups"] == [{"groupId": local_group_id, "name": "本地分组", "description": None}]
 
     filtered = client.get(
         "/api/artworks",
@@ -628,7 +628,7 @@ def test_local_groups_can_organize_non_favorite_artworks(
     renamed = client.patch(f"/api/groups/{local_group_id}", json={"name": "重命名分组"})
     assert renamed.status_code == 200
     assert client.get(f"/api/artworks/{local_id}").json()["groups"] == [
-        {"groupId": local_group_id, "name": "重命名分组"}
+        {"groupId": local_group_id, "name": "重命名分组", "description": None}
     ]
 
     removed = client.put(f"/api/artworks/{local_id}/groups", json={"groupIds": []})

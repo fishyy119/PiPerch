@@ -1,16 +1,23 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Unpack, cast
 
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from piperch.database.tables import artwork_group_items, artwork_groups, artworks
-from piperch.domain.groups import MAX_ARTWORK_GROUPS, ArtworkGroup, ArtworkGroupMembership, normalize_group_name
+from piperch.domain.groups import (
+    MAX_ARTWORK_GROUPS,
+    ArtworkGroup,
+    ArtworkGroupMembership,
+    normalize_group_description,
+    normalize_group_name,
+)
 from piperch.errors import AppError, ConflictError, NotFoundError
 from piperch.utils.datetime import utc_now_text
 
 from ._rows import integer as _integer
+from ._rows import optional_string as _optional_string
 from ._rows import string as _string
 
 if TYPE_CHECKING:
@@ -19,6 +26,7 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import Connection
 
     from piperch.database import Database
+    from piperch.domain.groups import ArtworkGroupChanges
 
 
 class ArtworkGroupRepository:
@@ -30,6 +38,7 @@ class ArtworkGroupRepository:
             select(
                 artwork_groups.c.id,
                 artwork_groups.c.name,
+                artwork_groups.c.description,
                 func.count(artwork_group_items.c.artwork_id).label("artwork_count"),
             )
             .select_from(
@@ -46,18 +55,22 @@ class ArtworkGroupRepository:
                 ArtworkGroup(
                     group_id=_integer(row["id"]),
                     name=_string(row["name"]),
+                    description=_optional_string(row["description"]),
                     artwork_count=_integer(row["artwork_count"]),
                 )
                 for row in connection.execute(statement).mappings()
             ]
 
-    def create_group(self, name: str) -> ArtworkGroup:
+    def create_group(self, name: str, *, description: str | None = None) -> ArtworkGroup:
         normalized = normalize_group_name(name)
+        description = normalize_group_description(description)
         now = utc_now_text()
         try:
             with self._database.begin() as connection:
                 result = connection.execute(
-                    insert(artwork_groups).values(name=normalized, created_at=now, updated_at=now)
+                    insert(artwork_groups).values(
+                        name=normalized, description=description, created_at=now, updated_at=now
+                    )
                 )
                 inserted_primary_key = result.inserted_primary_key
                 if inserted_primary_key is None:
@@ -65,26 +78,38 @@ class ArtworkGroupRepository:
                 group_id = _integer(cast("object", inserted_primary_key[0]))
         except IntegrityError as error:
             raise ConflictError("group_exists", "同名本地分组已经存在。") from error
-        return ArtworkGroup(group_id=group_id, name=normalized, artwork_count=0)
+        return ArtworkGroup(group_id=group_id, name=normalized, description=description, artwork_count=0)
 
-    def rename_group(self, group_id: int, name: str) -> ArtworkGroup:
-        normalized = normalize_group_name(name)
-        now = utc_now_text()
+    def update_group(self, group_id: int, **changes: Unpack[ArtworkGroupChanges]) -> ArtworkGroup:
+        if "name" in changes:
+            changes["name"] = normalize_group_name(changes["name"])
+        if "description" in changes:
+            changes["description"] = normalize_group_description(changes["description"])
         try:
             with self._database.begin() as connection:
-                result = connection.execute(
-                    update(artwork_groups)
-                    .where(artwork_groups.c.id == group_id)
-                    .values(name=normalized, updated_at=now)
+                row = (
+                    connection.execute(
+                        update(artwork_groups)
+                        .where(artwork_groups.c.id == group_id)
+                        .values(**changes, updated_at=utc_now_text())
+                        .returning(artwork_groups.c.name, artwork_groups.c.description)
+                    )
+                    .mappings()
+                    .one_or_none()
                 )
-                if not result.rowcount:
+                if row is None:
                     raise NotFoundError("未找到该本地分组。")
                 count = int(
                     connection.scalar(select(func.count()).where(artwork_group_items.c.group_id == group_id)) or 0
                 )
         except IntegrityError as error:
             raise ConflictError("group_exists", "同名本地分组已经存在。") from error
-        return ArtworkGroup(group_id=group_id, name=normalized, artwork_count=count)
+        return ArtworkGroup(
+            group_id=group_id,
+            name=_string(row["name"]),
+            description=_optional_string(row["description"]),
+            artwork_count=count,
+        )
 
     def delete_group(self, group_id: int) -> None:
         with self._database.begin() as connection:

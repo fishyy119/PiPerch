@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Images, Pencil, Plus, RefreshCw, Save, Trash2 } from '@lucide/vue'
+import { Images, Pencil, Plus, RefreshCw, Trash2 } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,7 +14,7 @@ import {
   createGroup as createArtworkGroup,
   deleteGroup,
   listGroups,
-  renameGroup,
+  updateGroup,
 } from '@/features/groups/groups-api'
 import {
   groupQueryKeys,
@@ -26,15 +26,15 @@ import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { Dialog } from '@ui/dialog'
-import { Input } from '@ui/input'
 import { toast } from '@ui/toast'
+
+import GroupEditorDialog from './GroupEditorDialog.vue'
 
 const router = useRouter()
 const queryClient = useQueryClient()
 const groupsQuery = useQuery({ queryKey: groupQueryKeys.list(), queryFn: listGroups })
-const newName = ref('')
-const editingId = ref<number | null>(null)
-const editingName = ref('')
+const groupEditorOpen = ref(false)
+const editingGroup = ref<ArtworkGroup | null>(null)
 const deleting = ref<ArtworkGroup | null>(null)
 const busy = ref(false)
 const favoriteSyncPlan = ref<FavoriteSyncPlan | null>(null)
@@ -42,44 +42,55 @@ const favoriteSyncDialogOpen = ref(false)
 const checkingFavoriteSync = ref(false)
 const applyingFavoriteSync = ref(false)
 
-async function run(label: string, operation: () => Promise<unknown>) {
+async function run(action: string, operation: () => Promise<unknown>) {
   busy.value = true
   try {
     await operation()
     await invalidateArtworkGroupData(queryClient)
-    toast.success(label)
+    toast.success(`本地分组已${action}`)
     return true
   } catch (error) {
-    toast.error(`${label}失败`, { description: errorMessage(error) })
+    toast.error(`${action}本地分组失败`, { description: errorMessage(error) })
     return false
   } finally {
     busy.value = false
   }
 }
 
-async function createGroup() {
-  const name = newName.value.trim()
-  if (!name) return
-  if (await run('本地分组已创建', () => createArtworkGroup(name))) newName.value = ''
+function openGroupEditor(group: ArtworkGroup | null = null) {
+  editingGroup.value = group
+  groupEditorOpen.value = true
 }
 
-function beginRename(group: ArtworkGroup) {
-  editingId.value = group.groupId
-  editingName.value = group.name
+function closeGroupEditor() {
+  if (!busy.value) groupEditorOpen.value = false
 }
 
-async function saveRename() {
-  if (editingId.value === null || !editingName.value.trim()) return
-  const groupId = editingId.value
-  if (await run('本地分组已重命名', () => renameGroup(groupId, editingName.value))) {
-    editingId.value = null
+async function saveGroup(name: string, description: string | null) {
+  if (busy.value) return
+
+  const group = editingGroup.value
+  if (group === null) {
+    if (await run('创建', () => createArtworkGroup(name, description))) closeGroupEditor()
+    return
+  }
+
+  const changes = {
+    ...(name !== group.name ? { name } : {}),
+    ...(description !== group.description ? { description } : {}),
+  }
+  if (
+    !Object.keys(changes).length ||
+    (await run('更新', () => updateGroup(group.groupId, changes)))
+  ) {
+    closeGroupEditor()
   }
 }
 
 async function confirmDelete() {
   if (deleting.value === null) return
   const groupId = deleting.value.groupId
-  if (await run('本地分组已删除', () => deleteGroup(groupId))) deleting.value = null
+  if (await run('删除', () => deleteGroup(groupId))) deleting.value = null
 }
 
 function viewGroup(groupId: number) {
@@ -166,17 +177,6 @@ async function applyFavoriteSync() {
       </div>
     </Card>
 
-    <Card class="p-5 md:p-6">
-      <h2 class="font-semibold">新增本地分组</h2>
-      <p class="mt-1 text-sm text-muted-foreground">分组独立于收藏状态，仅用于整理本地作品。</p>
-      <form class="mt-4 flex max-w-xl gap-2" @submit.prevent="createGroup">
-        <Input v-model="newName" maxlength="20" placeholder="新分组名称" :disabled="busy" />
-        <Button type="submit" class="shrink-0" :disabled="busy || !newName.trim()">
-          <Plus :size="17" />新增
-        </Button>
-      </form>
-    </Card>
-
     <Card class="overflow-hidden">
       <header
         class="flex items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6"
@@ -187,6 +187,9 @@ async function applyFavoriteSync() {
             共 {{ groupsQuery.data.value?.length ?? 0 }} 个分组
           </p>
         </div>
+        <Button class="shrink-0" :disabled="busy" @click="openGroupEditor()">
+          <Plus :size="17" />新增分组
+        </Button>
       </header>
 
       <div v-if="groupsQuery.isPending.value" class="px-6 py-16 text-center text-muted-foreground">
@@ -201,15 +204,7 @@ async function applyFavoriteSync() {
           :key="group.groupId"
           class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-center md:px-6"
         >
-          <div v-if="editingId === group.groupId" class="min-w-0">
-            <Input
-              v-model="editingName"
-              maxlength="20"
-              :disabled="busy"
-              @keyup.enter="saveRename"
-            />
-          </div>
-          <p v-else class="min-w-0 truncate text-sm font-medium">{{ group.name }}</p>
+          <p class="min-w-0 truncate text-sm font-medium">{{ group.name }}</p>
 
           <p class="text-sm text-muted-foreground">{{ group.artworkCount }} 件作品</p>
 
@@ -217,15 +212,8 @@ async function applyFavoriteSync() {
             <Button variant="ghost" size="small" @click="viewGroup(group.groupId)">
               <Images :size="15" />查看
             </Button>
-            <Button
-              :variant="editingId === group.groupId ? 'primary' : 'ghost'"
-              size="small"
-              :disabled="busy || (editingId === group.groupId && !editingName.trim())"
-              @click="editingId === group.groupId ? saveRename() : beginRename(group)"
-            >
-              <Save v-if="editingId === group.groupId" :size="15" />
-              <Pencil v-else :size="15" />
-              {{ editingId === group.groupId ? '保存' : '重命名' }}
+            <Button variant="ghost" size="small" :disabled="busy" @click="openGroupEditor(group)">
+              <Pencil :size="15" />编辑
             </Button>
             <Button variant="ghost" size="small" :disabled="busy" @click="deleting = group">
               <Trash2 :size="15" class="text-destructive" />删除
@@ -238,6 +226,14 @@ async function applyFavoriteSync() {
       </div>
     </Card>
   </div>
+
+  <GroupEditorDialog
+    :open="groupEditorOpen"
+    :group="editingGroup"
+    :busy="busy"
+    @close="closeGroupEditor"
+    @save="saveGroup"
+  />
 
   <ConfirmDialog
     :open="deleting !== null"

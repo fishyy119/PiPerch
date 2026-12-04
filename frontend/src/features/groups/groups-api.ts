@@ -5,6 +5,7 @@ import { api } from '@/shared/api/http'
 export const artworkGroupSchema = z.object({
   groupId: z.number().int().positive(),
   name: z.string(),
+  description: z.string().nullable(),
   artworkCount: z.number().int().nonnegative(),
 })
 export type ArtworkGroup = z.infer<typeof artworkGroupSchema>
@@ -23,13 +24,16 @@ export async function listGroups() {
   )
 }
 
-export async function createGroup(name: string) {
-  return artworkGroupSchema.parse(await api.post<unknown>('/api/groups', { name }))
+export async function createGroup(name: string, description?: string | null) {
+  return artworkGroupSchema.parse(await api.post<unknown>('/api/groups', { name, description }))
 }
 
-export async function renameGroup(groupId: number, name: string) {
+export async function updateGroup(
+  groupId: number,
+  changes: Partial<Pick<ArtworkGroup, 'name' | 'description'>>,
+) {
   return artworkGroupSchema.parse(
-    await api.patch<unknown>(`/api/groups/${String(groupId)}`, { name }),
+    await api.patch<unknown>(`/api/groups/${String(groupId)}`, changes),
   )
 }
 

@@ -101,6 +101,7 @@ async function createGroup(name: string) {
             v-for="group in groups"
             :key="group.groupId"
             type="button"
+            :title="group.description || undefined"
             class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent"
             @click="toggle(group.groupId, 'add')"
           >
@@ -127,6 +128,7 @@ async function createGroup(name: string) {
             v-for="group in removableGroups"
             :key="group.groupId"
             type="button"
+            :title="group.description || undefined"
             class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent"
             @click="toggle(group.groupId, 'remove')"
           >

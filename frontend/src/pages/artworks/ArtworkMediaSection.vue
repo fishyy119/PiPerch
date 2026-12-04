@@ -376,6 +376,7 @@ useKeyboardShortcuts(() =>
                 v-for="group in groupsQuery.data.value"
                 :key="group.groupId"
                 type="button"
+                :title="group.description || undefined"
                 class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="groupMutation.isPending.value"
                 @click="changeGroup(group.groupId, !artwork.groupIds.includes(group.groupId))"

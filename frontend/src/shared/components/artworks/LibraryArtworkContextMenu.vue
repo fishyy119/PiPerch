@@ -54,6 +54,7 @@ const contextItems = computed<ContextMenuOption[]>(() => [
       ...availableGroups.value.map((group, index) => ({
         value: `add-group:${String(group.groupId)}`,
         label: group.name,
+        title: group.description,
         separatorBefore: index === 0,
       })),
     ],
@@ -68,6 +69,7 @@ const contextItems = computed<ContextMenuOption[]>(() => [
           children: currentGroups.value.map((group) => ({
             value: `remove-group:${String(group.groupId)}`,
             label: group.name,
+            title: group.description,
           })),
         },
       ]),

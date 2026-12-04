@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from piperch.domain.artworks import ArtworkType
 from piperch.domain.bookmarks import BookmarkFolderKind, BookmarkVisibility
 from piperch.domain.downloads import ItemState, JobState
-from piperch.domain.groups import MAX_ARTWORK_GROUPS, MAX_GROUP_NAME_LENGTH
+from piperch.domain.groups import MAX_ARTWORK_GROUPS, MAX_GROUP_DESCRIPTION_LENGTH, MAX_GROUP_NAME_LENGTH
 from piperch.domain.sources import ArtworkSource
 from piperch.settings.models import EditableSettings
 
@@ -331,6 +331,7 @@ class TagResponse(ApiModel):
 class ArtworkGroupRecordResponse(ApiModel):
     group_id: int
     name: str
+    description: str | None
 
 
 class ArtworkSummaryResponse(ApiModel):
@@ -424,13 +425,26 @@ class ArtworkDeleteResponse(DeleteResponse):
     skipped_favorite_artwork_ids: list[int]
 
 
-class GroupNameRequest(ApiModel):
-    name: str = Field(min_length=1, max_length=MAX_GROUP_NAME_LENGTH)
+GroupName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_GROUP_NAME_LENGTH)]
+GroupDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_GROUP_DESCRIPTION_LENGTH)]
 
-    @field_validator("name", mode="before")
-    @classmethod
-    def trim_name(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
+
+class GroupCreateRequest(ApiModel):
+    name: GroupName
+    description: GroupDescription | None = None
+
+
+class GroupUpdateRequest(ApiModel):
+    name: GroupName | None = None
+    description: GroupDescription | None = None
+
+    @model_validator(mode="after")
+    def validate_changes(self) -> GroupUpdateRequest:
+        if not self.model_fields_set:
+            raise ValueError("至少需要提供分组名称或介绍。")
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("本地分组名称不能为空。")
+        return self
 
 
 class ArtworkGroupResponse(ArtworkGroupRecordResponse):

@@ -83,7 +83,7 @@ export const artworkDetailSchema = artworkSummaryWireSchema
     description: z.string(),
     artworkLinks: z.record(z.string(), artworkLinkSchema),
     tags: z.array(tagSchema),
-    groups: z.array(artworkGroupSchema.pick({ groupId: true, name: true })),
+    groups: z.array(artworkGroupSchema.pick({ groupId: true, name: true, description: true })),
     images: z.array(artworkImageSchema),
     ugoiraFrames: z.array(z.object({ fileName: z.string(), delayMs: z.number().int() })),
   })

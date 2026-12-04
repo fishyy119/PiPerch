@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi import Path as PathParameter
 
 from piperch.application.container import AppContainer
+from piperch.domain.groups import ArtworkGroup
 
 from .dependencies import get_container
 from .models import (
@@ -12,51 +13,45 @@ from .models import (
     ArtworkGroupsResponse,
     BulkArtworkGroupsRequest,
     DeleteResponse,
-    GroupNameRequest,
+    GroupCreateRequest,
+    GroupUpdateRequest,
 )
 
 router = APIRouter(tags=["groups"])
+
+
+def _group_response(group: ArtworkGroup) -> ArtworkGroupResponse:
+    return ArtworkGroupResponse(
+        group_id=group.group_id,
+        name=group.name,
+        description=group.description,
+        artwork_count=group.artwork_count,
+    )
 
 
 @router.get("/groups", response_model=list[ArtworkGroupResponse])
 def list_groups(
     container: AppContainer = Depends(get_container),
 ) -> list[ArtworkGroupResponse]:
-    return [
-        ArtworkGroupResponse(
-            group_id=group.group_id,
-            name=group.name,
-            artwork_count=group.artwork_count,
-        )
-        for group in container.groups.list_groups()
-    ]
+    return [_group_response(group) for group in container.groups.list_groups()]
 
 
 @router.post("/groups", response_model=ArtworkGroupResponse)
 def create_group(
-    request: GroupNameRequest,
+    request: GroupCreateRequest,
     container: AppContainer = Depends(get_container),
 ) -> ArtworkGroupResponse:
-    group = container.groups.create_group(request.name)
-    return ArtworkGroupResponse(
-        group_id=group.group_id,
-        name=group.name,
-        artwork_count=group.artwork_count,
-    )
+    return _group_response(container.groups.create_group(request.name, description=request.description))
 
 
 @router.patch("/groups/{group_id}", response_model=ArtworkGroupResponse)
-def rename_group(
-    request: GroupNameRequest,
+def update_group(
+    request: GroupUpdateRequest,
     group_id: int = PathParameter(gt=0),
     container: AppContainer = Depends(get_container),
 ) -> ArtworkGroupResponse:
-    group = container.groups.rename_group(group_id, request.name)
-    return ArtworkGroupResponse(
-        group_id=group.group_id,
-        name=group.name,
-        artwork_count=group.artwork_count,
-    )
+    group = container.groups.update_group(group_id, **request.model_dump(exclude_unset=True))
+    return _group_response(group)
 
 
 @router.delete("/groups/{group_id}", response_model=DeleteResponse)

@@ -47,6 +47,7 @@ const emit = defineEmits<{ select: [value: string] }>()
     </ContextMenuSub>
     <ContextMenuItem
       v-else
+      :title="item.title ?? undefined"
       :class="
         cn(
           'flex min-h-9 cursor-pointer items-center rounded-lg px-3 py-1.5 text-sm outline-none',

@@ -210,6 +210,7 @@ function updateSort(sort: string, order: string) {
           <FilterOptionButton
             v-for="group in visibleGroups"
             :key="group.groupId"
+            :title="group.description || undefined"
             :active="filters.selectedGroupIds.includes(group.groupId)"
             @click="toggleGroup(group.groupId)"
           >
