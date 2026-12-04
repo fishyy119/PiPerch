@@ -70,6 +70,7 @@ function filterByGroup(groupId: number) {
           v-for="tag in artwork.tags"
           :key="tag.tagId"
           type="button"
+          :title="tag.translatedName ?? undefined"
           :class="cn(capsuleClasses, 'bg-muted')"
           @click="filterByTag(tag.tagId)"
           @contextmenu.prevent="writeToClipboard(tag.name)"

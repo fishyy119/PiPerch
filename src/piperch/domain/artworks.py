@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Literal
 
@@ -22,6 +22,7 @@ class ArtworkType(StrEnum):
 class TagRecord:
     tag_id: int
     name: str
+    translated_name: str | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)

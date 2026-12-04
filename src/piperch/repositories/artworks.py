@@ -677,6 +677,7 @@ class ArtworkRepository:
             select(
                 tags.c.id,
                 tags.c.name,
+                tag_search_cache.c.cn_name_nfkc,
                 func.count(artwork_tags.c.artwork_id).label("artwork_count"),
             )
             .select_from(
@@ -714,6 +715,7 @@ class ArtworkRepository:
                 TagSummary(
                     tag_id=_integer(row["id"]),
                     name=_string(row["name"]),
+                    translated_name=_optional_string(row["cn_name_nfkc"]),
                     artwork_count=_integer(row["artwork_count"]),
                 )
                 for row in rows
@@ -856,12 +858,24 @@ class ArtworkRepository:
             select(
                 tags.c.id,
                 tags.c.name,
+                tag_search_cache.c.cn_name_nfkc,
             )
-            .select_from(artwork_tags.join(tags, artwork_tags.c.tag_id == tags.c.id))
+            .select_from(
+                artwork_tags.join(tags, artwork_tags.c.tag_id == tags.c.id).outerjoin(
+                    tag_search_cache, tags.c.id == tag_search_cache.c.tag_id
+                )
+            )
             .where(artwork_tags.c.artwork_id == artwork_id)
             .order_by(tags.c.name.asc())
         ).mappings()
-        return tuple(TagRecord(tag_id=_integer(row["id"]), name=_string(row["name"])) for row in rows)
+        return tuple(
+            TagRecord(
+                tag_id=_integer(row["id"]),
+                name=_string(row["name"]),
+                translated_name=_optional_string(row["cn_name_nfkc"]),
+            )
+            for row in rows
+        )
 
     @staticmethod
     def _groups_for_artwork(connection: Connection, artwork_id: int) -> tuple[ArtworkGroupRecord, ...]:

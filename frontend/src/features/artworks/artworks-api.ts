@@ -9,6 +9,7 @@ import { artworkSourceSchema } from './artwork-source'
 export const tagSchema = z.object({
   tagId: z.number().int(),
   name: z.string(),
+  translatedName: z.string().nullable().optional(),
   artworkCount: z.number().int().nullable().optional(),
 })
 export type Tag = z.infer<typeof tagSchema>

@@ -325,6 +325,7 @@ class DownloadJobPage(ApiModel):
 class TagResponse(ApiModel):
     tag_id: int
     name: str
+    translated_name: str | None = None
     artwork_count: int | None = None
 
 

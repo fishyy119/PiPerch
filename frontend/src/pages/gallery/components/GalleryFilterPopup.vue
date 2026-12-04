@@ -237,6 +237,7 @@ function updateSort(sort: string, order: string) {
             <FilterOptionButton
               v-for="tag in visibleTags"
               :key="tag.tagId"
+              :title="tag.translatedName ?? undefined"
               :active="filters.selectedTagIds.includes(tag.tagId)"
               @click="toggleTag(tag.tagId)"
             >

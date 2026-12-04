@@ -64,6 +64,7 @@ def artwork_detail_response(
             TagResponse(
                 tag_id=tag.tag_id,
                 name=tag.name,
+                translated_name=tag.translated_name,
             )
             for tag in detail.tags
         ],
