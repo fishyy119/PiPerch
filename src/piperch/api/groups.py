@@ -9,6 +9,7 @@ from piperch.domain.groups import ArtworkGroup
 from .dependencies import get_container
 from .models import (
     ArtworkGroupLookupRequest,
+    ArtworkGroupMembershipCountResponse,
     ArtworkGroupResponse,
     ArtworkGroupsRequest,
     ArtworkGroupsResponse,
@@ -90,9 +91,12 @@ def bulk_update_artwork_groups(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/artworks/groups/lookup", response_model=list[int])
-def list_artwork_group_ids(
+@router.post("/artworks/groups/lookup", response_model=list[ArtworkGroupMembershipCountResponse])
+def list_artwork_group_membership_counts(
     request: ArtworkGroupLookupRequest,
     container: AppContainer = Depends(get_container),
-) -> list[int]:
-    return container.groups.list_group_ids_for_artworks(request.artwork_ids)
+) -> list[ArtworkGroupMembershipCountResponse]:
+    return [
+        ArtworkGroupMembershipCountResponse(group_id=group_id, selected_count=count)
+        for group_id, count in container.groups.count_selected_artworks_by_group(request.artwork_ids).items()
+    ]

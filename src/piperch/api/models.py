@@ -20,7 +20,8 @@ def to_camel(value: str) -> str:
 _API_MODEL_CONFIG = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
-ArtworkIdList = Annotated[list[int], Field(min_length=1, max_length=1000)]
+MAX_ARTWORK_IDS = 1000
+ArtworkIdList = Annotated[list[int], Field(min_length=1, max_length=MAX_ARTWORK_IDS)]
 GroupIdList = Annotated[list[int], Field(max_length=MAX_ARTWORK_GROUPS)]
 
 
@@ -502,10 +503,17 @@ class ArtworkGroupLookupRequest(ApiModel):
         return _normalize_ids(values, label="作品 ID")
 
 
+class ArtworkGroupMembershipCountResponse(ApiModel):
+    group_id: int
+    selected_count: int
+
+
 class BulkArtworkGroupsRequest(ApiModel):
     artwork_ids: ArtworkIdList
     add_group_ids: GroupIdList = Field(default_factory=lambda: list[int]())
-    remove_group_ids: GroupIdList = Field(default_factory=lambda: list[int]())
+    remove_group_ids: list[int] = Field(
+        default_factory=lambda: list[int](), max_length=MAX_ARTWORK_GROUPS * MAX_ARTWORK_IDS
+    )
 
     @field_validator("artwork_ids", "add_group_ids", "remove_group_ids")
     @classmethod

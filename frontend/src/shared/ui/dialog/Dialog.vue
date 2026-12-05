@@ -78,9 +78,19 @@ function close() {
           force-mount
           :class="cn(dialogContentVariants({ position }), contentClass)"
         >
-          <DialogTitle v-if="title || $slots.title" :class="cn('font-semibold', titleClass)">
-            <slot name="title">{{ title }}</slot>
-          </DialogTitle>
+          <div
+            v-if="title || $slots.title || $slots['header-actions']"
+            :class="
+              $slots['header-actions']
+                ? 'flex shrink-0 items-center justify-between gap-3'
+                : 'contents'
+            "
+          >
+            <DialogTitle v-if="title || $slots.title" :class="cn('font-semibold', titleClass)">
+              <slot name="title">{{ title }}</slot>
+            </DialogTitle>
+            <slot name="header-actions" />
+          </div>
           <DialogDescription
             v-if="description || $slots.description"
             class="mt-2 text-sm leading-6 text-muted-foreground"

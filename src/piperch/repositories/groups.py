@@ -127,15 +127,14 @@ class ArtworkGroupRepository:
             self._replace_group_items(connection, artwork_id, unique_group_ids)
             return self._membership(connection, artwork_id)
 
-    def list_group_ids_for_artworks(self, artwork_ids: Sequence[int]) -> list[int]:
+    def count_selected_artworks_by_group(self, artwork_ids: Sequence[int]) -> dict[int, int]:
         statement = (
-            select(artwork_group_items.c.group_id)
+            select(artwork_group_items.c.group_id, func.count())
             .where(artwork_group_items.c.artwork_id.in_(artwork_ids))
-            .distinct()
-            .order_by(artwork_group_items.c.group_id)
+            .group_by(artwork_group_items.c.group_id)
         )
         with self._database.connect() as connection:
-            return [_integer(group_id) for group_id in connection.scalars(statement)]
+            return {_integer(group_id): count for group_id, count in connection.execute(statement)}
 
     def bulk_update_groups(
         self,

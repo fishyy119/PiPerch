@@ -49,14 +49,19 @@ export async function replaceArtworkGroups(artworkId: number, groupIds: number[]
   )
 }
 
-export async function listArtworkGroupIds(artworkIds: readonly number[]) {
+export async function listArtworkGroupMembershipCounts(artworkIds: readonly number[]) {
   return z
-    .array(z.number().int().positive())
+    .array(
+      z.object({
+        groupId: z.number().int().positive(),
+        selectedCount: z.number().int().positive(),
+      }),
+    )
     .parse(await api.post<unknown>('/api/artworks/groups/lookup', { artworkIds }))
 }
 
 export async function bulkUpdateArtworkGroups(
-  artworkIds: number[],
+  artworkIds: readonly number[],
   addGroupIds: number[],
   removeGroupIds: number[],
 ) {
