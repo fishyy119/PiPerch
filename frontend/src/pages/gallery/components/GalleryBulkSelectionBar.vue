@@ -5,7 +5,11 @@ import { computed, ref } from 'vue'
 
 import { type ArtworkSummary, deleteArtworks } from '@/features/artworks/artworks-api'
 import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
-import { bulkUpdateArtworkGroups, listGroups } from '@/features/groups/groups-api'
+import {
+  bulkUpdateArtworkGroups,
+  listArtworkGroupIds,
+  listGroups,
+} from '@/features/groups/groups-api'
 import {
   groupQueryKeys,
   invalidateArtworkGroupData,
@@ -26,7 +30,7 @@ const props = defineProps<{
 const selection = useGallerySelectionStore()
 const queryClient = useQueryClient()
 const deleteOpen = ref(false)
-const bulkGroupsOpen = ref(false)
+const removableGroupIds = ref<Set<number> | null>(null)
 const visibleArtworkIds = computed(() =>
   props.visibleArtworks.map((artwork) => artwork.localArtworkId),
 )
@@ -39,22 +43,28 @@ const visibleFullySelected = computed(
 const groupsQuery = useQuery({
   queryKey: groupQueryKeys.list(),
   queryFn: listGroups,
-  enabled: computed(() => bulkGroupsOpen.value),
+  enabled: computed(() => removableGroupIds.value !== null),
 })
-const removableGroups = computed(() => {
-  const selectedGroupIds = new Set(
-    props.visibleArtworks
-      .filter((artwork) => selection.isSelected(artwork.localArtworkId))
-      .flatMap((artwork) => artwork.groupIds),
-  )
-  return groupsQuery.data.value?.filter((group) => selectedGroupIds.has(group.groupId)) ?? []
+const removableGroups = computed(
+  () =>
+    groupsQuery.data.value?.filter((group) => removableGroupIds.value?.has(group.groupId)) ?? [],
+)
+
+const lookupGroupsMutation = useMutation({
+  mutationFn: listArtworkGroupIds,
+  onSuccess: (groupIds, artworkIds) => {
+    if (selection.selectedIds === artworkIds) removableGroupIds.value = new Set(groupIds)
+  },
+  onError: (error) => {
+    toast.error('读取所选作品的分组失败', { description: errorMessage(error) })
+  },
 })
 
 const bulkGroupsMutation = useMutation({
   mutationFn: (change: { addGroupIds: number[]; removeGroupIds: number[] }) =>
     bulkUpdateArtworkGroups(selection.selectedIds, change.addGroupIds, change.removeGroupIds),
   onSuccess: async () => {
-    bulkGroupsOpen.value = false
+    removableGroupIds.value = null
     await invalidateArtworkGroupData(queryClient)
     toast.success('本地分组已批量更新')
   },
@@ -135,8 +145,8 @@ function saveBulkGroups(addGroupIds: number[], removeGroupIds: number[]) {
           </Button>
           <Button
             variant="secondary"
-            :disabled="selection.selectedCount === 0"
-            @click="bulkGroupsOpen = true"
+            :disabled="selection.selectedCount === 0 || lookupGroupsMutation.isPending.value"
+            @click="lookupGroupsMutation.mutate(selection.selectedIds)"
           >
             <Tags :size="17" />修改分组
           </Button>
@@ -164,13 +174,13 @@ function saveBulkGroups(addGroupIds: number[], removeGroupIds: number[]) {
   />
 
   <BulkGroupsDialog
-    v-if="bulkGroupsOpen"
+    v-if="removableGroupIds !== null"
     :open="true"
     :groups="groupsQuery.data.value ?? []"
     :removable-groups="removableGroups"
     :selection-count="selection.selectedCount"
     :busy="bulkGroupsMutation.isPending.value"
-    @close="bulkGroupsOpen = false"
+    @close="removableGroupIds = null"
     @groups-changed="invalidateArtworkGroupData(queryClient)"
     @save="saveBulkGroups"
   />

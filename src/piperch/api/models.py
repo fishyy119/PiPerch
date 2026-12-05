@@ -493,6 +493,15 @@ class ArtworkGroupsResponse(ApiModel):
     group_ids: list[int]
 
 
+class ArtworkGroupLookupRequest(ApiModel):
+    artwork_ids: ArtworkIdList
+
+    @field_validator("artwork_ids")
+    @classmethod
+    def validate_artwork_ids(cls, values: list[int]) -> list[int]:
+        return _normalize_ids(values, label="作品 ID")
+
+
 class BulkArtworkGroupsRequest(ApiModel):
     artwork_ids: ArtworkIdList
     add_group_ids: GroupIdList = Field(default_factory=lambda: list[int]())

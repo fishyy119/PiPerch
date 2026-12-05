@@ -146,7 +146,6 @@ const refreshAuthorSummarysMutation = useMutation({
   mutationFn: () => listFollowedUsers(true),
   onSuccess: async () => {
     await queryClient.invalidateQueries({ queryKey: ['artworks', 'list'], refetchType: 'none' })
-    selection.clear()
     if (pageNumber() === 0) await artworksQuery.refetch()
     else pushQuery({})
     toast.success('作者关注状态已刷新')
@@ -182,14 +181,7 @@ const resultRange = computed(() => {
 watch(routeSearch, (search) => {
   searchInput.value = search
 })
-watch(
-  () => route.fullPath,
-  () => {
-    selection.clear()
-  },
-)
 watch(preferredPageSize, () => pushQuery({}))
-watch(layout, selection.reset)
 onBeforeUnmount(selection.reset)
 
 function pushQuery(changes: Record<string, string | string[] | undefined>, resetPage = true) {
