@@ -27,7 +27,7 @@ const FRAME_SIZE = 2 * (FRAME_PADDING + 1)
 const previewTrigger = ref<HTMLElement | null>(null)
 const previewPage = ref(0)
 const previewOpen = ref(false)
-const previewSide = ref<'right' | 'top'>('right')
+const previewSide = ref<'right' | 'top' | 'bottom' | 'left'>('right')
 const previewTargetWidth = ref(0)
 const previewUrl = ref<string | null>(null)
 const previewLoading = ref(false)
@@ -64,22 +64,30 @@ function updatePreviewGeometry() {
   if (!previewOpen.value || !previewTrigger.value) return
 
   const viewport = document.documentElement
-  const targetHeight = Math.max(
-    0,
-    Math.min(720, viewport.clientHeight - 2 * COLLISION_PADDING - FRAME_SIZE),
-  )
+  const aspectRatio = previewImageAspectRatio.value
+  const viewportInset = 2 * COLLISION_PADDING + FRAME_SIZE
+  const targetHeight = Math.max(0, Math.min(720, viewport.clientHeight - viewportInset))
   const targetWidth = Math.min(
     600,
     Math.max(320, window.innerWidth * 0.42),
-    targetHeight * previewImageAspectRatio.value,
+    Math.max(0, viewport.clientWidth - viewportInset),
+    targetHeight * aspectRatio,
   )
   previewTargetWidth.value = targetWidth
 
   const trigger = previewTrigger.value.getBoundingClientRect()
   const edgeSpacing = FRAME_SIZE + SIDE_OFFSET + COLLISION_PADDING
-  const rightWidth = Math.max(0, viewport.clientWidth - trigger.right - edgeSpacing)
-  const topWidth = Math.max(0, trigger.top - edgeSpacing) * previewImageAspectRatio.value
-  previewSide.value = rightWidth < targetWidth && topWidth > rightWidth ? 'top' : 'right'
+  const candidates = [
+    { side: 'right', width: Math.max(0, viewport.clientWidth - trigger.right - edgeSpacing) },
+    { side: 'top', width: Math.max(0, trigger.top - edgeSpacing) * aspectRatio },
+    {
+      side: 'bottom',
+      width: Math.max(0, viewport.clientHeight - trigger.bottom - edgeSpacing) * aspectRatio,
+    },
+    { side: 'left', width: Math.max(0, trigger.left - edgeSpacing) },
+  ] as const
+  const bestWidth = Math.min(targetWidth, Math.max(...candidates.map(({ width }) => width)))
+  previewSide.value = candidates.find(({ width }) => width >= bestWidth)?.side ?? 'right'
 }
 
 function applyPreviewUrl(url: string | null) {
@@ -199,7 +207,10 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
       }"
       @click.left.stop="previewOpen = false"
     >
-      <div class="preview-frame relative grid place-items-center rounded-lg bg-muted">
+      <div
+        class="preview-frame relative grid place-items-center rounded-lg bg-muted"
+        :class="{ 'preview-placeholder': !previewImageLoaded || previewImageFailed }"
+      >
         <ManagedImage
           v-if="previewUrl && !previewImageFailed"
           :key="previewUrl"
@@ -249,6 +260,9 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
     0px,
     calc(var(--reka-hover-card-content-available-height, 100vh) - var(--preview-frame-size))
   );
+}
+
+.preview-placeholder {
   min-width: min(18rem, var(--preview-available-width));
   min-height: min(10rem, var(--preview-available-height));
 }
