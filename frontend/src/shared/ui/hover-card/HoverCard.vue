@@ -10,6 +10,7 @@ withDefaults(
     openDelay?: number
     closeDelay?: number
     sideOffset?: number
+    sideFlip?: boolean
     collisionPadding?: number
     enableTouch?: boolean
     contentClass?: string
@@ -20,6 +21,7 @@ withDefaults(
     openDelay: 200,
     closeDelay: 150,
     sideOffset: 8,
+    sideFlip: true,
     collisionPadding: 16,
     enableTouch: false,
     contentClass: '',
@@ -54,6 +56,7 @@ const open = defineModel<boolean>('open', { default: false })
         :side="side"
         :align="align"
         :side-offset="sideOffset"
+        :side-flip="sideFlip"
         :collision-padding="collisionPadding"
       >
         <slot :open="currentOpen" />

@@ -6,6 +6,7 @@ export type ArtworkPreviewUrlResolver = (
 
 <script setup lang="ts">
 import { ImageOff, LoaderCircle } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
 import { nextTick, ref, watch } from 'vue'
 
 import { cn } from '@ui/cn'
@@ -18,8 +19,16 @@ const props = defineProps<{
   resolveUrl: ArtworkPreviewUrlResolver
 }>()
 
+const SIDE_OFFSET = 12
+const COLLISION_PADDING = 16
+const FRAME_PADDING = 4
+const FRAME_SIZE = 2 * (FRAME_PADDING + 1)
+
+const previewTrigger = ref<HTMLElement | null>(null)
 const previewPage = ref(0)
 const previewOpen = ref(false)
+const previewSide = ref<'right' | 'top'>('right')
+const previewTargetWidth = ref(0)
 const previewUrl = ref<string | null>(null)
 const previewLoading = ref(false)
 const previewImageLoaded = ref(false)
@@ -43,9 +52,35 @@ watch(
 )
 
 watch(previewOpen, (open) => {
+  if (!open) return
+  updatePreviewGeometry()
   // 保证进入边缘但是未进入预览点时，仍然有图片加载
-  if (open && !previewPointActivated) void showPreview(0)
+  if (!previewPointActivated) void showPreview(0)
 })
+
+useEventListener(() => (previewOpen.value ? window : undefined), 'resize', updatePreviewGeometry)
+
+function updatePreviewGeometry() {
+  if (!previewOpen.value || !previewTrigger.value) return
+
+  const viewport = document.documentElement
+  const targetHeight = Math.max(
+    0,
+    Math.min(720, viewport.clientHeight - 2 * COLLISION_PADDING - FRAME_SIZE),
+  )
+  const targetWidth = Math.min(
+    600,
+    Math.max(320, window.innerWidth * 0.42),
+    targetHeight * previewImageAspectRatio.value,
+  )
+  previewTargetWidth.value = targetWidth
+
+  const trigger = previewTrigger.value.getBoundingClientRect()
+  const edgeSpacing = FRAME_SIZE + SIDE_OFFSET + COLLISION_PADDING
+  const rightWidth = Math.max(0, viewport.clientWidth - trigger.right - edgeSpacing)
+  const topWidth = Math.max(0, trigger.top - edgeSpacing) * previewImageAspectRatio.value
+  previewSide.value = rightWidth < targetWidth && topWidth > rightWidth ? 'top' : 'right'
+}
 
 function applyPreviewUrl(url: string | null) {
   if (previewUrl.value !== url) {
@@ -60,6 +95,7 @@ function handlePreviewImageLoad(event: Event) {
   if (!(image instanceof HTMLImageElement)) return
 
   previewImageAspectRatio.value = image.naturalWidth / image.naturalHeight
+  updatePreviewGeometry()
   previewImageLoaded.value = true
 }
 
@@ -113,13 +149,17 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
 <template>
   <HoverCard
     v-model:open="previewOpen"
+    :side="previewSide"
+    :side-flip="false"
     :open-delay="0"
     :close-delay="75"
-    :side-offset="12"
+    :side-offset="SIDE_OFFSET"
+    :collision-padding="COLLISION_PADDING"
     content-class="overflow-hidden"
   >
     <template #trigger>
       <div
+        ref="previewTrigger"
         :class="
           cn(
             'absolute top-2 right-2 z-10',
@@ -151,8 +191,15 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
       </div>
     </template>
 
-    <div class="relative p-1" @click.left.stop="previewOpen = false">
-      <div class="relative grid min-h-40 min-w-72 place-items-center rounded-lg bg-muted">
+    <div
+      class="relative"
+      :style="{
+        padding: `${String(FRAME_PADDING)}px`,
+        '--preview-frame-size': `${String(FRAME_SIZE)}px`,
+      }"
+      @click.left.stop="previewOpen = false"
+    >
+      <div class="preview-frame relative grid place-items-center rounded-lg bg-muted">
         <ManagedImage
           v-if="previewUrl && !previewImageFailed"
           :key="previewUrl"
@@ -163,7 +210,10 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
               previewImageLoaded ? 'opacity-100' : 'absolute opacity-0',
             )
           "
-          :style="{ '--preview-aspect-ratio': previewImageAspectRatio }"
+          :style="{
+            '--preview-aspect-ratio': previewImageAspectRatio,
+            '--preview-target-width': `${String(previewTargetWidth)}px`,
+          }"
           :src="previewUrl"
           :alt="`${title} 第 ${String(previewPage + 1)} 页快速预览`"
           @load="handlePreviewImageLoad"
@@ -190,19 +240,24 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
 </template>
 
 <style scoped>
+.preview-frame {
+  --preview-available-width: max(
+    0px,
+    calc(var(--reka-hover-card-content-available-width, 100vw) - var(--preview-frame-size))
+  );
+  --preview-available-height: max(
+    0px,
+    calc(var(--reka-hover-card-content-available-height, 100vh) - var(--preview-frame-size))
+  );
+  min-width: min(18rem, var(--preview-available-width));
+  min-height: min(10rem, var(--preview-available-height));
+}
+
 .preview-image {
-  --preview-max-width: min(
-    600px,
-    max(320px, 42vw),
-    calc(var(--reka-hover-card-content-available-width) - 0.5rem - 2px)
-  );
-  --preview-max-height: min(
-    720px,
-    calc(var(--reka-hover-card-content-available-height) - 0.5rem - 2px)
-  );
   width: min(
-    var(--preview-max-width),
-    calc(var(--preview-max-height) * var(--preview-aspect-ratio))
+    var(--preview-target-width),
+    var(--preview-available-width),
+    calc(var(--preview-available-height) * var(--preview-aspect-ratio))
   );
 }
 </style>
