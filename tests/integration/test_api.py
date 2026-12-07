@@ -548,8 +548,12 @@ def test_gallery_accepts_camel_case_filter_parameters(
 
     first_group = container.groups.create_group("第一组")
     second_group = container.groups.create_group("第二组")
-    container.groups.replace_groups(first_id, group_ids=(first_group.group_id, second_group.group_id))
-    container.groups.replace_groups(partial_id, group_ids=(first_group.group_id,))
+    container.groups.bulk_update_groups(
+        (first_id, partial_id),
+        add_group_ids=(first_group.group_id,),
+        remove_group_ids=(),
+    )
+    container.groups.bulk_update_groups((first_id,), add_group_ids=(second_group.group_id,), remove_group_ids=())
 
     response = client.get(
         f"/api/artworks?tagId={target_tag_id}&tagId={shared_tag_id}&tagMatch=all"
@@ -607,15 +611,15 @@ def test_local_groups_can_organize_non_favorite_artworks(
     assert detail.status_code == 200
     assert detail.json()["groups"] == []
 
-    grouped = client.put(
-        f"/api/artworks/{local_id}/groups",
-        json={"groupIds": [local_group_id]},
+    grouped = client.patch(
+        "/api/artworks/groups",
+        json={"artworkIds": [local_id], "addGroupIds": [local_group_id]},
     )
-    assert grouped.status_code == 200
-    assert grouped.json() == {"artworkId": local_id, "groupIds": [local_group_id]}
+    assert grouped.status_code == 204
 
     detail = client.get(f"/api/artworks/{local_id}")
     assert detail.status_code == 200
+    assert detail.json()["groupIds"] == [local_group_id]
     assert detail.json()["groups"] == [{"groupId": local_group_id, "name": "本地分组", "description": None}]
 
     filtered = client.get(
@@ -631,8 +635,11 @@ def test_local_groups_can_organize_non_favorite_artworks(
         {"groupId": local_group_id, "name": "重命名分组", "description": None}
     ]
 
-    removed = client.put(f"/api/artworks/{local_id}/groups", json={"groupIds": []})
-    assert removed.status_code == 200
+    removed = client.patch(
+        "/api/artworks/groups",
+        json={"artworkIds": [local_id], "removeGroupIds": [local_group_id]},
+    )
+    assert removed.status_code == 204
     detail = client.get(f"/api/artworks/{local_id}").json()
     assert detail["groupIds"] == []
     assert detail["groups"] == []

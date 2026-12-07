@@ -10,13 +10,6 @@ export const artworkGroupSchema = z.object({
 })
 export type ArtworkGroup = z.infer<typeof artworkGroupSchema>
 
-const artworkGroupsSchema = z
-  .object({
-    artworkId: z.number().int().positive(),
-    groupIds: z.array(z.number().int().positive()),
-  })
-  .transform(({ artworkId, ...item }) => ({ ...item, localArtworkId: artworkId }))
-
 export async function listGroups() {
   const groups = z.array(artworkGroupSchema).parse(await api.get<unknown>('/api/groups'))
   return groups.sort((left, right) =>
@@ -41,12 +34,6 @@ export async function deleteGroup(groupId: number) {
   return z
     .object({ deleted: z.number().int() })
     .parse(await api.delete<unknown>(`/api/groups/${String(groupId)}`))
-}
-
-export async function replaceArtworkGroups(artworkId: number, groupIds: number[]) {
-  return artworkGroupsSchema.parse(
-    await api.put<unknown>(`/api/artworks/${String(artworkId)}/groups`, { groupIds }),
-  )
 }
 
 export async function listArtworkGroupMembershipCounts(artworkIds: readonly number[]) {

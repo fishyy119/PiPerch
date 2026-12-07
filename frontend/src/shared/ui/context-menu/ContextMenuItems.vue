@@ -16,6 +16,11 @@ import type { ContextMenuOption } from './ContextMenu.vue'
 defineOptions({ name: 'ContextMenuItems' })
 defineProps<{ items: readonly ContextMenuOption[] }>()
 const emit = defineEmits<{ select: [value: string] }>()
+
+function selectItem(event: Event, value: string, keepOpen?: boolean) {
+  if (keepOpen) event.preventDefault()
+  emit('select', value)
+}
 </script>
 
 <template>
@@ -57,7 +62,7 @@ const emit = defineEmits<{ select: [value: string] }>()
         )
       "
       :disabled="item.disabled === true"
-      @select="emit('select', item.value)"
+      @select="selectItem($event, item.value, item.keepOpen)"
     >
       {{ item.label }}
     </ContextMenuItem>

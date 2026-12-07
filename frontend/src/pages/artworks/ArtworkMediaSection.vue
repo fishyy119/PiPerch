@@ -20,7 +20,7 @@ import { type ArtworkDetail, deleteArtworks } from '@/features/artworks/artworks
 import { notifyFavoriteUpdate } from '@/features/favorites/favorite-feedback'
 import { replaceFavoriteState } from '@/features/favorites/favorites-api'
 import { createGroupAndAddArtwork } from '@/features/groups/group-actions'
-import { listGroups, replaceArtworkGroups } from '@/features/groups/groups-api'
+import { bulkUpdateArtworkGroups, listGroups } from '@/features/groups/groups-api'
 import {
   groupQueryKeys,
   invalidateArtworkData,
@@ -93,8 +93,12 @@ const favoriteMutation = useMutation({
 })
 
 const groupMutation = useMutation({
-  mutationFn: (request: { localArtworkId: number; groupIds: number[]; selected: boolean }) =>
-    replaceArtworkGroups(request.localArtworkId, request.groupIds),
+  mutationFn: (request: { localArtworkId: number; groupId: number; selected: boolean }) =>
+    bulkUpdateArtworkGroups(
+      [request.localArtworkId],
+      request.selected ? [request.groupId] : [],
+      request.selected ? [] : [request.groupId],
+    ),
   onSuccess: async (_, request) => {
     await invalidateArtworkGroupData(queryClient)
     toast.success(request.selected ? '已添加到本地分组' : '已从本地分组移除')
@@ -220,9 +224,7 @@ function toggleFavorite() {
 function changeGroup(groupId: number, selected: boolean) {
   groupMutation.mutate({
     localArtworkId: props.artwork.localArtworkId,
-    groupIds: selected
-      ? [...new Set([...props.artwork.groupIds, groupId])]
-      : props.artwork.groupIds.filter((currentGroupId) => currentGroupId !== groupId),
+    groupId,
     selected,
   })
 }
@@ -236,7 +238,6 @@ function createAndAddGroup(name: string) {
   createAndAddGroupMutation.mutate({
     localArtworkId: props.artwork.localArtworkId,
     name,
-    groupIds: props.artwork.groupIds,
   })
 }
 

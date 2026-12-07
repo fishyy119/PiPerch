@@ -151,9 +151,8 @@ def test_gallery_multi_value_filters_apply_selected_match_modes(tmp_path: Path) 
         groups = ArtworkGroupRepository(database)
         first_group = groups.create_group("第一组")
         second_group = groups.create_group("第二组")
-        groups.replace_groups(1, group_ids=(first_group.group_id,))
-        groups.replace_groups(2, group_ids=(first_group.group_id, second_group.group_id))
-        groups.replace_groups(3, group_ids=(second_group.group_id,))
+        groups.bulk_update_groups((1, 2), add_group_ids=(first_group.group_id,), remove_group_ids=())
+        groups.bulk_update_groups((2, 3), add_group_ids=(second_group.group_id,), remove_group_ids=())
         group_ids = (first_group.group_id, second_group.group_id)
 
         def filtered_ids(
@@ -272,8 +271,11 @@ def test_related_artworks_recall_all_relations_and_prefer_rare_tags(tmp_path: Pa
             )
         groups = ArtworkGroupRepository(database)
         group = groups.create_group("共同分组")
-        for remote_id in (1, 2, 5):
-            groups.replace_groups(local_ids[remote_id], group_ids=(group.group_id,))
+        groups.bulk_update_groups(
+            tuple(local_ids[remote_id] for remote_id in (1, 2, 5)),
+            add_group_ids=(group.group_id,),
+            remove_group_ids=(),
+        )
         artworks.initialize_related_artwork_baselines()
         related = artworks.list_related_artworks(local_ids[1], 10)
     finally:

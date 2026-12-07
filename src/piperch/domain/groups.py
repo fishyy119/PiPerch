@@ -33,12 +33,6 @@ class ArtworkGroupChanges(TypedDict, total=False):
     description: str | None
 
 
-@dataclass(frozen=True, slots=True)
-class ArtworkGroupMembership:
-    artwork_id: int
-    group_ids: tuple[int, ...]
-
-
 def normalize_group_name(value: str) -> str:
     name = value.strip()
     if not name:

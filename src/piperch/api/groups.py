@@ -11,8 +11,6 @@ from .models import (
     ArtworkGroupLookupRequest,
     ArtworkGroupMembershipCountResponse,
     ArtworkGroupResponse,
-    ArtworkGroupsRequest,
-    ArtworkGroupsResponse,
     BulkArtworkGroupsRequest,
     DeleteResponse,
     GroupCreateRequest,
@@ -63,19 +61,6 @@ def delete_group(
 ) -> DeleteResponse:
     container.groups.delete_group(group_id)
     return DeleteResponse(deleted=1)
-
-
-@router.put("/artworks/{artwork_id}/groups", response_model=ArtworkGroupsResponse)
-def replace_artwork_groups(
-    request: ArtworkGroupsRequest,
-    artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
-) -> ArtworkGroupsResponse:
-    membership = container.groups.replace_groups(artwork_id, group_ids=request.group_ids)
-    return ArtworkGroupsResponse(
-        artwork_id=membership.artwork_id,
-        group_ids=list(membership.group_ids),
-    )
 
 
 @router.patch("/artworks/groups", status_code=status.HTTP_204_NO_CONTENT)

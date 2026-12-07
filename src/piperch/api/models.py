@@ -453,15 +453,6 @@ class ArtworkGroupResponse(ArtworkGroupRecordResponse):
     artwork_count: int
 
 
-class ArtworkGroupsRequest(ApiModel):
-    group_ids: GroupIdList = Field(default_factory=lambda: list[int]())
-
-    @field_validator("group_ids")
-    @classmethod
-    def validate_group_ids(cls, values: list[int]) -> list[int]:
-        return _normalize_ids(values, label="本地分组 ID")
-
-
 class FavoriteStateRequest(ApiModel):
     is_favorite: bool
 
@@ -487,11 +478,6 @@ class FavoriteSyncPlanResponse(ApiModel):
 class FavoriteSyncResultResponse(ApiModel):
     added: int
     removed: int
-
-
-class ArtworkGroupsResponse(ApiModel):
-    artwork_id: int
-    group_ids: list[int]
 
 
 class ArtworkGroupLookupRequest(ApiModel):

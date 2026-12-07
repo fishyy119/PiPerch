@@ -7,7 +7,11 @@ import { notifyFavoriteUpdate } from '@/features/favorites/favorite-feedback'
 import { replaceFavoriteState } from '@/features/favorites/favorites-api'
 import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
 import { createGroupAndAddArtwork } from '@/features/groups/group-actions'
-import { type ArtworkGroup, listGroups, replaceArtworkGroups } from '@/features/groups/groups-api'
+import {
+  type ArtworkGroup,
+  bulkUpdateArtworkGroups,
+  listGroups,
+} from '@/features/groups/groups-api'
 import {
   groupQueryKeys,
   invalidateArtworkData,
@@ -45,16 +49,18 @@ const contextItems = computed<ContextMenuOption[]>(() => [
   {
     value: 'add-group',
     label: '添加到分组',
-    disabled: actionPending.value,
     children: [
       {
         value: 'add-group:new',
         label: '添加到新分组',
+        disabled: actionPending.value,
       },
       ...availableGroups.value.map((group, index) => ({
         value: `add-group:${String(group.groupId)}`,
         label: group.name,
         title: group.description,
+        disabled: actionPending.value,
+        keepOpen: true,
         separatorBefore: index === 0,
       })),
     ],
@@ -65,11 +71,12 @@ const contextItems = computed<ContextMenuOption[]>(() => [
         {
           value: 'remove-group',
           label: '移除出分组',
-          disabled: actionPending.value,
           children: currentGroups.value.map((group) => ({
             value: `remove-group:${String(group.groupId)}`,
             label: group.name,
             title: group.description,
+            disabled: actionPending.value,
+            keepOpen: true,
           })),
         },
       ]),
@@ -119,11 +126,11 @@ async function changeGroup(groupId: number, mode: 'add' | 'remove') {
   if (actionPending.value) return
   actionPending.value = true
   try {
-    const groupIds =
-      mode === 'add'
-        ? [...new Set([...props.artwork.groupIds, groupId])]
-        : props.artwork.groupIds.filter((currentGroupId) => currentGroupId !== groupId)
-    await replaceArtworkGroups(props.artwork.localArtworkId, groupIds)
+    await bulkUpdateArtworkGroups(
+      [props.artwork.localArtworkId],
+      mode === 'add' ? [groupId] : [],
+      mode === 'remove' ? [groupId] : [],
+    )
     await invalidateArtworkGroupData(queryClient)
     toast.success(mode === 'add' ? '已添加到本地分组' : '已从本地分组移除')
   } catch (error) {
@@ -140,7 +147,6 @@ async function createAndAddGroup(name: string) {
     await createGroupAndAddArtwork({
       localArtworkId: props.artwork.localArtworkId,
       name,
-      groupIds: props.artwork.groupIds,
     })
     createGroupOpen.value = false
     await invalidateArtworkGroupData(queryClient)

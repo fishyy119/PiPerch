@@ -9,6 +9,7 @@ export interface ContextMenuOption {
   title?: string | null
   disabled?: boolean
   danger?: boolean
+  keepOpen?: boolean
   separatorBefore?: boolean
   children?: readonly ContextMenuOption[]
 }

@@ -9,7 +9,6 @@ from piperch.database.tables import artwork_group_items, artwork_groups, artwork
 from piperch.domain.groups import (
     MAX_ARTWORK_GROUPS,
     ArtworkGroup,
-    ArtworkGroupMembership,
     normalize_group_description,
     normalize_group_name,
 )
@@ -117,16 +116,6 @@ class ArtworkGroupRepository:
             if not result.rowcount:
                 raise NotFoundError("未找到该本地分组。")
 
-    def replace_groups(self, artwork_id: int, *, group_ids: Sequence[int]) -> ArtworkGroupMembership:
-        unique_group_ids = tuple(dict.fromkeys(group_ids))
-        if len(unique_group_ids) > MAX_ARTWORK_GROUPS:
-            raise AppError("group_limit", f"每件作品最多属于 {MAX_ARTWORK_GROUPS} 个本地分组。")
-        with self._database.begin() as connection:
-            self._require_artworks(connection, (artwork_id,))
-            self._require_groups(connection, unique_group_ids)
-            self._replace_group_items(connection, artwork_id, unique_group_ids)
-            return self._membership(connection, artwork_id)
-
     def count_selected_artworks_by_group(self, artwork_ids: Sequence[int]) -> dict[int, int]:
         statement = (
             select(artwork_group_items.c.group_id, func.count())
@@ -195,15 +184,6 @@ class ArtworkGroupRepository:
             connection.execute(insert(artwork_group_items).values(artwork_id=artwork_id, group_id=group_id))
 
     @staticmethod
-    def _replace_group_items(connection: Connection, artwork_id: int, group_ids: Sequence[int]) -> None:
-        connection.execute(delete(artwork_group_items).where(artwork_group_items.c.artwork_id == artwork_id))
-        if group_ids:
-            connection.execute(
-                insert(artwork_group_items),
-                [{"artwork_id": artwork_id, "group_id": group_id} for group_id in group_ids],
-            )
-
-    @staticmethod
     def _require_artworks(connection: Connection, artwork_ids: Sequence[int]) -> None:
         if not artwork_ids:
             raise AppError("empty_artwork_selection", "至少需要选择一件作品。")
@@ -220,21 +200,3 @@ class ArtworkGroupRepository:
         missing = [group_id for group_id in group_ids if group_id not in existing]
         if missing:
             raise NotFoundError(f"未找到本地分组，ID: {', '.join(str(item) for item in missing)}。")
-
-    @staticmethod
-    def _membership(connection: Connection, artwork_id: int) -> ArtworkGroupMembership:
-        rows = connection.execute(
-            select(artwork_groups.c.id)
-            .select_from(
-                artwork_group_items.join(
-                    artwork_groups,
-                    artwork_group_items.c.group_id == artwork_groups.c.id,
-                )
-            )
-            .where(artwork_group_items.c.artwork_id == artwork_id)
-            .order_by(artwork_groups.c.id.asc())
-        ).mappings()
-        return ArtworkGroupMembership(
-            artwork_id=artwork_id,
-            group_ids=tuple(_integer(row["id"]) for row in rows),
-        )
