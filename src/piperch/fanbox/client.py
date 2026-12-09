@@ -32,14 +32,14 @@ _PAGE_SIZE = 50
 
 
 class FanboxClient:
-    def __init__(self, *, proxy_url: str | None, request_interval_ms: int) -> None:
-        self._transport = FanboxTransport(proxy_url=proxy_url, request_interval_ms=request_interval_ms)
+    def __init__(self, *, proxy_url: str | None) -> None:
+        self._transport = FanboxTransport(proxy_url=proxy_url)
         self._index_lock = asyncio.Lock()
         self._creators: list[tuple[AuthorSummary, str]] | None = None
         self._creators_expire_at = 0.0
 
-    async def reconfigure(self, proxy_url: str | None, request_interval_ms: int) -> None:
-        await self._transport.reconfigure(proxy_url, request_interval_ms)
+    async def reconfigure(self, proxy_url: str | None) -> None:
+        await self._transport.reconfigure(proxy_url)
 
     async def close(self) -> None:
         await self._transport.close()

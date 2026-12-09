@@ -99,7 +99,7 @@ async def test_fanbox_download_preserves_originals_and_stores_missing_image_prev
 
 @pytest.mark.asyncio
 async def test_fanbox_pagination_preserves_empty_website_pages_after_image_filtering() -> None:
-    client = FanboxClient(proxy_url=None, request_interval_ms=0)
+    client = FanboxClient(proxy_url=None)
     image = {"name": "image.png", "path": f"/aa/aa/{'a' * 64}.png", "node": 2}
     posts: list[dict[str, object]] = [
         {"id": str(index), "user": "100", "service": "fanbox", "file": image, "attachments": []}

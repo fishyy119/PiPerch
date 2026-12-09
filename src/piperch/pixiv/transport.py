@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import mimetypes
-import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -77,13 +76,11 @@ def _csrf_token_from_html(document: str) -> str | None:
 
 
 class PixivTransport:
-    """集中处理 HTTPX2 生命周期、限速、重试和下载主机校验。"""
+    """集中处理 HTTPX2 生命周期、重试和下载主机校验。"""
 
-    def __init__(self, *, proxy_url: str | None, request_interval_ms: int) -> None:
+    def __init__(self, *, proxy_url: str | None) -> None:
         self._http = HttpClientLifecycle(self._build_client, proxy_url)
-        self._request_interval = request_interval_ms / 1000
-        self._metadata_lock = asyncio.Lock()
-        self._last_metadata_request = 0.0
+        self._csrf_lock = asyncio.Lock()
         self._csrf_cookie: str | None = None
         self._cached_csrf_token: str | None = None
 
@@ -101,8 +98,7 @@ class PixivTransport:
             },
         )
 
-    async def reconfigure(self, proxy_url: str | None, request_interval_ms: int) -> None:
-        self._request_interval = request_interval_ms / 1000
+    async def reconfigure(self, proxy_url: str | None) -> None:
         await self._http.reconfigure(proxy_url)
 
     async def close(self) -> None:
@@ -115,20 +111,12 @@ class PixivTransport:
         cookie: str | None,
         params: httpx2.QueryParams | Mapping[str, str | int] | None = None,
     ) -> Mapping[str, object] | Sequence[object]:
-        async with self._metadata_lock:
-            remaining = self._request_interval - (time.monotonic() - self._last_metadata_request)
-            if remaining > 0:
-                await asyncio.sleep(remaining)
-            try:
-                response = await self._request(
-                    "GET",
-                    f"https://{_PIXIV_API_HOST}{path}",
-                    cookie=cookie,
-                    params=params,
-                )
-            finally:
-                # 请求取消后仍保留间隔，避免连续切换绕过 Pixiv 访问限速。
-                self._last_metadata_request = time.monotonic()
+        response = await self._request(
+            "GET",
+            f"https://{_PIXIV_API_HOST}{path}",
+            cookie=cookie,
+            params=params,
+        )
         payload = cast("object", response.json())
         root = as_mapping(payload)
         if root.get("error") is True:
@@ -177,31 +165,14 @@ class PixivTransport:
         for attempt in range(2):
             token = await self._get_csrf_token(cookie, force_refresh=attempt > 0)
             try:
-                async with self._metadata_lock:
-                    remaining = self._request_interval - (time.monotonic() - self._last_metadata_request)
-                    if remaining > 0:
-                        await asyncio.sleep(remaining)
-                    headers = {
-                        "Origin": f"https://{_PIXIV_API_HOST}",
-                        "X-CSRF-TOKEN": token,
-                    }
-                    if json_body is None:
-                        response = await self._request(
-                            "POST",
-                            f"https://{_PIXIV_API_HOST}{path}",
-                            cookie=cookie,
-                            data=data,
-                            headers=headers,
-                        )
-                    else:
-                        response = await self._request(
-                            "POST",
-                            f"https://{_PIXIV_API_HOST}{path}",
-                            cookie=cookie,
-                            json=json_body,
-                            headers=headers,
-                        )
-                    self._last_metadata_request = time.monotonic()
+                response = await self._request(
+                    "POST",
+                    f"https://{_PIXIV_API_HOST}{path}",
+                    cookie=cookie,
+                    data=data,
+                    json=json_body,
+                    headers={"Origin": f"https://{_PIXIV_API_HOST}", "X-CSRF-TOKEN": token},
+                )
             except UpstreamError as error:
                 if error.status_code == 403 and attempt == 0:
                     self._invalidate_csrf_token(cookie)
@@ -224,28 +195,24 @@ class PixivTransport:
         if not force_refresh and cookie == self._csrf_cookie and self._cached_csrf_token:
             return self._cached_csrf_token
 
-        async with self._metadata_lock:
+        async with self._csrf_lock:
             if not force_refresh and cookie == self._csrf_cookie and self._cached_csrf_token:
                 return self._cached_csrf_token
-            remaining = self._request_interval - (time.monotonic() - self._last_metadata_request)
-            if remaining > 0:
-                await asyncio.sleep(remaining)
             response = await self._request(
                 "GET",
                 f"https://{_PIXIV_API_HOST}/",
                 cookie=cookie,
             )
-            self._last_metadata_request = time.monotonic()
 
-        token = _csrf_token_from_html(response.text)
-        if token is None:
-            raise UpstreamError(
-                "pixiv_csrf_unavailable",
-                "无法从 Pixiv 页面读取写操作所需的安全令牌。",
-            )
-        self._csrf_cookie = cookie
-        self._cached_csrf_token = token
-        return token
+            token = _csrf_token_from_html(response.text)
+            if token is None:
+                raise UpstreamError(
+                    "pixiv_csrf_unavailable",
+                    "无法从 Pixiv 页面读取写操作所需的安全令牌。",
+                )
+            self._csrf_cookie = cookie
+            self._cached_csrf_token = token
+            return token
 
     def _invalidate_csrf_token(self, cookie: str) -> None:
         if cookie == self._csrf_cookie:

@@ -48,9 +48,9 @@ async def patch_settings(
 ) -> SettingsResponse:
     changes = request.model_dump(exclude_unset=True)
     settings = await to_thread.run_sync(lambda: container.settings.patch(**changes))
-    if {"proxy_url", "request_interval_ms"} & changes.keys():
-        await container.pixiv.reconfigure(settings.proxy_url, settings.request_interval_ms)
-        await container.fanbox.reconfigure(settings.proxy_url, settings.request_interval_ms)
+    if "proxy_url" in changes:
+        await container.pixiv.reconfigure(settings.proxy_url)
+        await container.fanbox.reconfigure(settings.proxy_url)
     if "download_concurrency" in changes:
         container.supervisor.notify()
     return _response(settings)

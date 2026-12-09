@@ -29,7 +29,7 @@ function commitDownloadConcurrency(value: number) {
 }
 
 const requestIntervalField = useSettingField('requestIntervalMs', {
-  label: '元数据请求间隔',
+  label: '作品下载间隔',
   initialValue: 500,
 })
 const requestIntervalMs = requestIntervalField.value
@@ -39,7 +39,7 @@ const requestIntervalMs = requestIntervalField.value
   <SettingsSection
     section-id="settings-download"
     title="下载与网络"
-    description="控制 Pixiv 请求方式和作品下载节奏。"
+    description="配置网络代理和作品下载节奏。"
     :icon="Download"
   >
     <SettingItem
@@ -70,8 +70,8 @@ const requestIntervalMs = requestIntervalField.value
       </div>
     </SettingItem>
     <SettingItem
-      title="元数据请求间隔"
-      description="连续读取作品信息时的等待时间，单位为毫秒。"
+      title="作品下载间隔"
+      description="同一来源中相邻两件作品开始下载的最短间隔，单位为毫秒。"
       control-id="request-interval"
     >
       <NumberInput

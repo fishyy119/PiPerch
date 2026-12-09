@@ -60,11 +60,8 @@ if TYPE_CHECKING:
 class PixivClient:
     """提供 Pixiv AJAX 协议所需的作品发现和元数据操作。"""
 
-    def __init__(self, *, proxy_url: str | None, request_interval_ms: int) -> None:
-        self._transport = PixivTransport(
-            proxy_url=proxy_url,
-            request_interval_ms=request_interval_ms,
-        )
+    def __init__(self, *, proxy_url: str | None) -> None:
+        self._transport = PixivTransport(proxy_url=proxy_url)
         self._bookmark_cache_lock = asyncio.Lock()
         self._bookmark_cache_cookie: str | None = None
         self._public_bookmarks: dict[int, PublicBookmark] = {}
@@ -74,8 +71,8 @@ class PixivClient:
         self._followed_users_lock = asyncio.Lock()
         self._followed_users: tuple[AuthorSummary, ...] | None = None
 
-    async def reconfigure(self, proxy_url: str | None, request_interval_ms: int) -> None:
-        await self._transport.reconfigure(proxy_url, request_interval_ms)
+    async def reconfigure(self, proxy_url: str | None) -> None:
+        await self._transport.reconfigure(proxy_url)
 
     async def close(self) -> None:
         await self._transport.close()

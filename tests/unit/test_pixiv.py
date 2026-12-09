@@ -98,7 +98,7 @@ async def test_discovery_recommendations_follow_recommended_ids_and_ignore_missi
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             recommendations = await client.discover_recommended_artworks("PHPSESSID=42_secret")
         finally:
@@ -136,7 +136,7 @@ async def test_search_preserves_upstream_pagination_after_filtering_candidates()
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             result = await client.discover_search("keyword", 0, None)
         finally:
@@ -186,7 +186,7 @@ async def test_follow_updates_reads_ordered_pages_and_stops_at_last_page() -> No
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             first_page = await client.discover_follow_updates(0, "PHPSESSID=42_secret")
             last_page = await client.discover_follow_updates(1, "PHPSESSID=42_secret")
@@ -208,7 +208,7 @@ async def test_cookie_validation_does_not_retry_forbidden_response() -> None:
         route = router.get(
             "https://www.pixiv.net/ajax/user/extra", params={"lang": "zh"}, response=httpx2.Response(403)
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             valid = await client.validate_cookie("PHPSESSID=invalid")
         finally:
@@ -237,7 +237,7 @@ async def test_cookie_validation_retries_rate_limit_and_respects_retry_after(
                 httpx2.Response(200, json={"error": False, "body": {}}),
             ],
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             valid = await client.validate_cookie("PHPSESSID=valid")
         finally:
@@ -294,7 +294,7 @@ async def test_discover_user_fetches_preview_cards_in_one_batch() -> None:
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             result = await client.discover_user(
                 42,
@@ -331,7 +331,7 @@ async def test_list_user_artwork_ids_combines_illustrations_and_manga() -> None:
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             artwork_ids = await client.list_user_artwork_ids(42, None)
         finally:
@@ -388,7 +388,7 @@ async def test_followed_users_cache_keeps_public_and_private_authors() -> None:
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             users = await client.list_followed_users("PHPSESSID=42_secret")
             assert await client.list_followed_users(None) == users
@@ -401,7 +401,7 @@ async def test_followed_users_cache_keeps_public_and_private_authors() -> None:
 
 @pytest.mark.asyncio
 async def test_list_followed_users_requires_phpsessid() -> None:
-    client = PixivClient(proxy_url=None, request_interval_ms=0)
+    client = PixivClient(proxy_url=None)
     try:
         with pytest.raises(UpstreamError, match="PHPSESSID"):
             await client.list_followed_users("foo=bar")
@@ -458,7 +458,7 @@ async def test_list_bookmark_folders_keeps_public_and_private_tags_separate() ->
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             folders = await client.list_bookmark_folders("PHPSESSID=42_secret")
         finally:
@@ -517,7 +517,7 @@ async def test_discover_bookmarks_uses_visibility_tag_and_page() -> None:
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             result = await client.discover_bookmarks(
                 BookmarkFolderReference(BookmarkVisibility.PRIVATE, "风景"),
@@ -564,7 +564,7 @@ async def test_list_bookmark_artwork_ids_pages_and_deduplicates_folders() -> Non
                 json={"error": False, "body": {"total": 2, "works": [{"id": "2"}, {"id": "4"}]}},
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             artwork_ids = await client.list_bookmark_artwork_ids(
                 [
@@ -582,7 +582,7 @@ async def test_list_bookmark_artwork_ids_pages_and_deduplicates_folders() -> Non
 
 @pytest.mark.asyncio
 async def test_bookmark_operations_require_phpsessid() -> None:
-    client = PixivClient(proxy_url=None, request_interval_ms=0)
+    client = PixivClient(proxy_url=None)
     try:
         with pytest.raises(UpstreamError, match="PHPSESSID"):
             await client.list_bookmark_folders("foo=bar")
@@ -597,7 +597,7 @@ async def test_list_bookmark_artwork_ids_rejects_more_than_safety_limit(
     async def endless_page(*_args: object, **_kwargs: object) -> dict[str, object]:
         return {"total": 100_001, "works": [{"id": "1"}]}
 
-    client = PixivClient(proxy_url=None, request_interval_ms=0)
+    client = PixivClient(proxy_url=None)
     monkeypatch.setattr(client, "_bookmark_page", endless_page)
     try:
         with pytest.raises(UpstreamError, match="安全上限"):
@@ -649,7 +649,7 @@ async def test_discover_artworks_preserves_page_results_when_one_artwork_is_unav
             "https://www.pixiv.net/ajax/illust/104",
             response=httpx2.Response(200, json={"error": True, "message": "作品已删除。"}),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             result = await client.discover_artworks(
                 ["103", "104", "102", "101"],
@@ -707,7 +707,7 @@ async def test_discover_series_uses_embedded_thumbnail_metadata() -> None:
                 },
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             result = await client.discover_series(7, 0, None)
         finally:
@@ -722,7 +722,7 @@ async def test_discover_series_uses_embedded_thumbnail_metadata() -> None:
 
 @pytest.mark.asyncio
 async def test_fetch_thumbnail_rejects_untrusted_hosts() -> None:
-    client = PixivClient(proxy_url=None, request_interval_ms=0)
+    client = PixivClient(proxy_url=None)
     try:
         with pytest.raises(UpstreamError, match="pximg"):
             await client.fetch_thumbnail("https://example.com/image.jpg", None)
@@ -742,7 +742,7 @@ async def test_fetch_thumbnail_accepts_pximg_images() -> None:
                 content=image,
             ),
         )
-        client = PixivClient(proxy_url=None, request_interval_ms=0)
+        client = PixivClient(proxy_url=None)
         try:
             content, media_type = await client.fetch_thumbnail(
                 "https://i.pximg.net/example.jpg",

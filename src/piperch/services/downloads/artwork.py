@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import mimetypes
 import shutil
 import zipfile
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
@@ -63,6 +65,7 @@ class ArtworkDownloadService:
         self._thumbnails = thumbnails or ArtworkThumbnailCache(paths)
         self._animations = animations or UgoiraAnimationCache(paths)
         self._files = files or LibraryFileOperations()
+        self._last_download_start_by_source: dict[ArtworkSource, float] = {}
 
     async def download_artwork(
         self,
@@ -99,8 +102,10 @@ class ArtworkDownloadService:
         if source is ArtworkSource.FANBOX:
             if self._fanbox is None or author_id is None:
                 raise AppError("fanbox_author_required", "FANBOX 下载缺少作者信息，请从作者页面重新提交。", 400)
+            await self._wait_for_download_start(source, settings.request_interval_ms, cancellation)
             artwork = await self._fanbox.get_artwork(author_id, artwork_id)
         else:
+            await self._wait_for_download_start(source, settings.request_interval_ms, cancellation)
             artwork = await self._pixiv.get_artwork(artwork_id, settings.pixiv_cookie)
         cancellation.raise_if_requested()
         bookmark_tags: tuple[str, ...] | None = None
@@ -190,6 +195,24 @@ class ArtworkDownloadService:
             return ItemState.SUCCEEDED
         finally:
             await to_thread.run_sync(self._files.cleanup_download_stage, settings.library_root, stage)
+
+    async def _wait_for_download_start(
+        self, source: ArtworkSource, interval_ms: int, cancellation: DownloadCancellation
+    ) -> None:
+        loop = asyncio.get_running_loop()
+        interval = interval_ms / 1000
+        while True:
+            cancellation.raise_if_requested()
+            now = loop.time()
+            last_start = self._last_download_start_by_source.get(source)
+            if last_start is None or now >= last_start + interval:
+                # 作品开始后即占用该来源的间隔，取消下载仍保留间隔。
+                self._last_download_start_by_source[source] = now
+                return
+
+            with suppress(TimeoutError):
+                async with asyncio.timeout_at(last_start + interval):
+                    await cancellation.wait()
 
     async def _auto_bookmark(
         self, artwork_id: int, local_id: int, cookie: str | None, *, source: ArtworkSource

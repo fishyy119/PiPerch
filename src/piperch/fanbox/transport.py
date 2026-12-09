@@ -6,7 +6,6 @@ import asyncio
 import json
 import mimetypes
 import re
-import time
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urljoin, urlsplit
@@ -27,11 +26,8 @@ BASE_URL = "https://pawchive.pw"
 
 
 class FanboxTransport:
-    def __init__(self, *, proxy_url: str | None, request_interval_ms: int) -> None:
+    def __init__(self, *, proxy_url: str | None) -> None:
         self._http = HttpClientLifecycle(self._build_client, proxy_url)
-        self._request_interval = request_interval_ms / 1000
-        self._metadata_lock = asyncio.Lock()
-        self._last_request = 0.0
 
     @staticmethod
     def _build_client(proxy_url: str | None) -> httpx2.AsyncClient:
@@ -43,8 +39,7 @@ class FanboxTransport:
             headers={"User-Agent": "PiPerch", "Referer": f"{BASE_URL}/"},
         )
 
-    async def reconfigure(self, proxy_url: str | None, request_interval_ms: int) -> None:
-        self._request_interval = request_interval_ms / 1000
+    async def reconfigure(self, proxy_url: str | None) -> None:
         await self._http.reconfigure(proxy_url)
 
     async def close(self) -> None:
@@ -81,33 +76,24 @@ class FanboxTransport:
             raise UpstreamError("fanbox_redirect_limit", "FANBOX 资源重定向次数过多。")
 
     async def _request_metadata(self, url: str, *, json_response: bool = True) -> object:
-        async with self._metadata_lock:
-            remaining = self._request_interval - (time.monotonic() - self._last_request)
-            if remaining > 0:
-                await asyncio.sleep(remaining)
+        for attempt in range(3):
             try:
-                for attempt in range(3):
-                    try:
-                        async with self._response(url) as response:
-                            await response.aread()
-                            return cast("object", response.json()) if json_response else response.text
-                    except httpx2.HTTPStatusError as error:
-                        if error.response.status_code == 404:
-                            raise UpstreamError(
-                                "fanbox_not_found", "归档中未找到该 FANBOX 作者或投稿。", 404
-                            ) from error
-                        if error.response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
-                            raise UpstreamError(
-                                "fanbox_http_error", f"FANBOX 归档返回了 HTTP {error.response.status_code}。"
-                            ) from error
-                    except httpx2.HTTPError as error:
-                        if attempt == 2:
-                            raise UpstreamError("fanbox_request_failed", "FANBOX 归档请求失败。") from error
-                    except (json.JSONDecodeError, UnicodeDecodeError) as error:
-                        raise UpstreamError("invalid_fanbox_response", "FANBOX 归档返回的数据无效。") from error
-                    await asyncio.sleep(2**attempt)
-            finally:
-                self._last_request = time.monotonic()
+                async with self._response(url) as response:
+                    await response.aread()
+                    return cast("object", response.json()) if json_response else response.text
+            except httpx2.HTTPStatusError as error:
+                if error.response.status_code == 404:
+                    raise UpstreamError("fanbox_not_found", "归档中未找到该 FANBOX 作者或投稿。", 404) from error
+                if error.response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+                    raise UpstreamError(
+                        "fanbox_http_error", f"FANBOX 归档返回了 HTTP {error.response.status_code}。"
+                    ) from error
+            except httpx2.HTTPError as error:
+                if attempt == 2:
+                    raise UpstreamError("fanbox_request_failed", "FANBOX 归档请求失败。") from error
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                raise UpstreamError("invalid_fanbox_response", "FANBOX 归档返回的数据无效。") from error
+            await asyncio.sleep(2**attempt)
         raise UpstreamError("fanbox_request_failed", "FANBOX 归档请求失败。")
 
     async def get_json(self, path: str) -> object:

@@ -86,13 +86,8 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
     settings_manager = SettingsManager(paths.settings, paths.default_library)
     settings_manager.initialize()
     current_settings = settings_manager.get()
-    pixiv = PixivClient(
-        proxy_url=current_settings.proxy_url,
-        request_interval_ms=current_settings.request_interval_ms,
-    )
-    fanbox = FanboxClient(
-        proxy_url=current_settings.proxy_url, request_interval_ms=current_settings.request_interval_ms
-    )
+    pixiv = PixivClient(proxy_url=current_settings.proxy_url)
+    fanbox = FanboxClient(proxy_url=current_settings.proxy_url)
     artwork_repository = ArtworkRepository(database)
     favorite_repository = FavoriteRepository(database)
     favorite_sync_service = FavoriteSyncService(favorite_repository, pixiv)
