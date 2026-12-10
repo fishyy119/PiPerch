@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Images, Pencil, Plus, RefreshCw, Trash2 } from '@lucide/vue'
+import { Plus, RefreshCw } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import {
   applyFavoriteSyncPlan,
@@ -28,9 +27,9 @@ import { ConfirmDialog } from '@ui/confirm-dialog'
 import { Dialog } from '@ui/dialog'
 import { toast } from '@ui/toast'
 
+import GroupCard from './GroupCard.vue'
 import GroupEditorDialog from './GroupEditorDialog.vue'
 
-const router = useRouter()
 const queryClient = useQueryClient()
 const groupsQuery = useQuery({ queryKey: groupQueryKeys.list(), queryFn: listGroups })
 const groupEditorOpen = ref(false)
@@ -93,12 +92,6 @@ async function confirmDelete() {
   if (await run('删除', () => deleteGroup(groupId))) deleting.value = null
 }
 
-function viewGroup(groupId: number) {
-  void router
-    .push({ path: '/gallery', query: { groupId: String(groupId) } })
-    .then(() => window.scrollTo({ top: 0 }))
-}
-
 async function checkFavoriteSync() {
   if (checkingFavoriteSync.value) return
   checkingFavoriteSync.value = true
@@ -145,7 +138,7 @@ async function applyFavoriteSync() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-6">
+  <div class="space-y-6">
     <Card class="p-5 md:p-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-2xl">
@@ -177,54 +170,49 @@ async function applyFavoriteSync() {
       </div>
     </Card>
 
-    <Card class="overflow-hidden">
-      <header
-        class="flex items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6"
-      >
-        <div>
+    <section class="space-y-3">
+      <header>
+        <div class="flex items-center gap-2">
           <h2 class="font-semibold">本地分组</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            共 {{ groupsQuery.data.value?.length ?? 0 }} 个分组
-          </p>
+          <Button
+            variant="secondary"
+            size="iconSmall"
+            class="size-7 rounded-full border-border bg-transparent text-muted-foreground hover:bg-primary hover:text-primary-foreground"
+            title="新增分组"
+            :disabled="busy"
+            @click="openGroupEditor()"
+          >
+            <Plus :size="16" />
+          </Button>
         </div>
-        <Button class="shrink-0" :disabled="busy" @click="openGroupEditor()">
-          <Plus :size="17" />新增分组
-        </Button>
+        <p class="mt-1 text-sm text-muted-foreground">
+          共 {{ groupsQuery.data.value?.length ?? 0 }} 个分组
+        </p>
       </header>
 
-      <div v-if="groupsQuery.isPending.value" class="px-6 py-16 text-center text-muted-foreground">
+      <Card v-if="groupsQuery.isPending.value" class="px-6 py-16 text-center text-muted-foreground">
         正在读取本地分组…
-      </div>
-      <div v-else-if="groupsQuery.error.value" class="px-6 py-16 text-center text-destructive">
+      </Card>
+      <Card v-else-if="groupsQuery.error.value" class="px-6 py-16 text-center text-destructive">
         {{ errorMessage(groupsQuery.error.value) }}
-      </div>
-      <div v-else-if="groupsQuery.data.value?.length" class="divide-y divide-border">
-        <div
+      </Card>
+      <div
+        v-else-if="groupsQuery.data.value?.length"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),16rem))] justify-between gap-3"
+      >
+        <GroupCard
           v-for="group in groupsQuery.data.value"
           :key="group.groupId"
-          class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-center md:px-6"
-        >
-          <p class="min-w-0 truncate text-sm font-medium">{{ group.name }}</p>
-
-          <p class="text-sm text-muted-foreground">{{ group.artworkCount }} 件作品</p>
-
-          <div class="flex flex-wrap justify-end gap-1">
-            <Button variant="ghost" size="small" @click="viewGroup(group.groupId)">
-              <Images :size="15" />查看
-            </Button>
-            <Button variant="ghost" size="small" :disabled="busy" @click="openGroupEditor(group)">
-              <Pencil :size="15" />编辑
-            </Button>
-            <Button variant="ghost" size="small" :disabled="busy" @click="deleting = group">
-              <Trash2 :size="15" class="text-destructive" />删除
-            </Button>
-          </div>
-        </div>
+          :group="group"
+          :busy="busy"
+          @edit="openGroupEditor(group)"
+          @delete="deleting = group"
+        />
       </div>
-      <div v-else class="px-6 py-16 text-center text-sm text-muted-foreground">
+      <Card v-else class="px-6 py-16 text-center text-sm text-muted-foreground">
         还没有本地分组，可在上方创建第一个分组。
-      </div>
-    </Card>
+      </Card>
+    </section>
   </div>
 
   <GroupEditorDialog

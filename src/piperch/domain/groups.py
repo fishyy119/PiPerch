@@ -26,6 +26,7 @@ class ArtworkGroupRecord:
 @dataclass(frozen=True, slots=True)
 class ArtworkGroup(ArtworkGroupRecord):
     artwork_count: int
+    cover_artwork_id: int | None = None
 
 
 class ArtworkGroupChanges(TypedDict, total=False):

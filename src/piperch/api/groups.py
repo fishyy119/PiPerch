@@ -26,6 +26,7 @@ def _group_response(group: ArtworkGroup) -> ArtworkGroupResponse:
         name=group.name,
         description=group.description,
         artwork_count=group.artwork_count,
+        cover_artwork_id=group.cover_artwork_id,
     )
 
 

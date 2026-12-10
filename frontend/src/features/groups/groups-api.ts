@@ -7,6 +7,7 @@ export const artworkGroupSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   artworkCount: z.number().int().nonnegative(),
+  coverArtworkId: z.number().int().positive().nullable(),
 })
 export type ArtworkGroup = z.infer<typeof artworkGroupSchema>
 

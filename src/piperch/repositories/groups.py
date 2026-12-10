@@ -16,13 +16,14 @@ from piperch.errors import AppError, ConflictError, NotFoundError
 from piperch.utils.datetime import utc_now_text
 
 from ._rows import integer as _integer
+from ._rows import optional_integer as _optional_integer
 from ._rows import optional_string as _optional_string
 from ._rows import string as _string
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from sqlalchemy.engine import Connection
+    from sqlalchemy.engine import Connection, MappingResult, RowMapping
 
     from piperch.database import Database
     from piperch.domain.groups import ArtworkGroupChanges
@@ -32,33 +33,43 @@ class ArtworkGroupRepository:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    def list_groups(self) -> list[ArtworkGroup]:
-        statement = (
-            select(
-                artwork_groups.c.id,
-                artwork_groups.c.name,
-                artwork_groups.c.description,
-                func.count(artwork_group_items.c.artwork_id).label("artwork_count"),
-            )
-            .select_from(
-                artwork_groups.outerjoin(
-                    artwork_group_items,
-                    artwork_groups.c.id == artwork_group_items.c.group_id,
-                )
-            )
-            .group_by(artwork_groups.c.id)
-            .order_by(artwork_groups.c.id.asc())
+    @staticmethod
+    def _select_groups(connection: Connection, group_id: int | None = None) -> MappingResult:
+        artwork_count = (
+            select(func.count()).where(artwork_group_items.c.group_id == artwork_groups.c.id).scalar_subquery()
         )
+        cover_artwork_id = (
+            select(artworks.c.id)
+            .join(artwork_group_items, artwork_group_items.c.artwork_id == artworks.c.id)
+            .where(artwork_group_items.c.group_id == artwork_groups.c.id)
+            .order_by(artworks.c.downloaded_at.desc(), artworks.c.id.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
+        statement = select(
+            artwork_groups.c.id,
+            artwork_groups.c.name,
+            artwork_groups.c.description,
+            artwork_count.label("artwork_count"),
+            cover_artwork_id.label("cover_artwork_id"),
+        ).order_by(artwork_groups.c.id.asc())
+        if group_id is not None:
+            statement = statement.where(artwork_groups.c.id == group_id)
+        return connection.execute(statement).mappings()
+
+    @staticmethod
+    def _group_from_row(row: RowMapping) -> ArtworkGroup:
+        return ArtworkGroup(
+            group_id=_integer(row["id"]),
+            name=_string(row["name"]),
+            description=_optional_string(row["description"]),
+            artwork_count=_integer(row["artwork_count"]),
+            cover_artwork_id=_optional_integer(row["cover_artwork_id"]),
+        )
+
+    def list_groups(self) -> list[ArtworkGroup]:
         with self._database.connect() as connection:
-            return [
-                ArtworkGroup(
-                    group_id=_integer(row["id"]),
-                    name=_string(row["name"]),
-                    description=_optional_string(row["description"]),
-                    artwork_count=_integer(row["artwork_count"]),
-                )
-                for row in connection.execute(statement).mappings()
-            ]
+            return [self._group_from_row(row) for row in self._select_groups(connection)]
 
     def create_group(self, name: str, *, description: str | None = None) -> ArtworkGroup:
         normalized = normalize_group_name(name)
@@ -86,29 +97,18 @@ class ArtworkGroupRepository:
             changes["description"] = normalize_group_description(changes["description"])
         try:
             with self._database.begin() as connection:
-                row = (
-                    connection.execute(
-                        update(artwork_groups)
-                        .where(artwork_groups.c.id == group_id)
-                        .values(**changes, updated_at=utc_now_text())
-                        .returning(artwork_groups.c.name, artwork_groups.c.description)
-                    )
-                    .mappings()
-                    .one_or_none()
+                updated_id = connection.scalar(
+                    update(artwork_groups)
+                    .where(artwork_groups.c.id == group_id)
+                    .values(**changes, updated_at=utc_now_text())
+                    .returning(artwork_groups.c.id)
                 )
-                if row is None:
+                if updated_id is None:
                     raise NotFoundError("未找到该本地分组。")
-                count = int(
-                    connection.scalar(select(func.count()).where(artwork_group_items.c.group_id == group_id)) or 0
-                )
+                row = self._select_groups(connection, group_id).one()
         except IntegrityError as error:
             raise ConflictError("group_exists", "同名本地分组已经存在。") from error
-        return ArtworkGroup(
-            group_id=group_id,
-            name=_string(row["name"]),
-            description=_optional_string(row["description"]),
-            artwork_count=count,
-        )
+        return self._group_from_row(row)
 
     def delete_group(self, group_id: int) -> None:
         with self._database.begin() as connection:

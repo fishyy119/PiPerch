@@ -451,6 +451,7 @@ class GroupUpdateRequest(ApiModel):
 
 class ArtworkGroupResponse(ArtworkGroupRecordResponse):
     artwork_count: int
+    cover_artwork_id: int | None
 
 
 class FavoriteStateRequest(ApiModel):
