@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  smartcrop@2.0.5: 007bf44d54d45553ae1a5fa92b93e0c36d58bba9d0928a399bd76f246c8ad70d
+
 importers:
 
   .:
@@ -46,7 +49,7 @@ importers:
         version: 2.11.0(vue@3.5.43(typescript@6.0.3))
       smartcrop:
         specifier: ^2.0.5
-        version: 2.0.5
+        version: 2.0.5(patch_hash=007bf44d54d45553ae1a5fa92b93e0c36d58bba9d0928a399bd76f246c8ad70d)
       tailwind-merge:
         specifier: ^3.7.0
         version: 3.7.0
@@ -4704,7 +4707,7 @@ snapshots:
 
   signal-exit@4.1.0: {}
 
-  smartcrop@2.0.5: {}
+  smartcrop@2.0.5(patch_hash=007bf44d54d45553ae1a5fa92b93e0c36d58bba9d0928a399bd76f246c8ad70d): {}
 
   source-map-js@1.2.1: {}
 

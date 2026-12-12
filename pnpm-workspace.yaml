@@ -6,3 +6,6 @@ allowBuilds:
   lefthook: true
   msw: false
   vue-demi: true
+
+patchedDependencies:
+  smartcrop@2.0.5: patches/smartcrop@2.0.5.patch
