@@ -208,8 +208,11 @@ function hidePreviewOnFocusOut(event: FocusEvent) {
       @click.left.stop="previewOpen = false"
     >
       <div
-        class="preview-frame relative grid place-items-center rounded-lg bg-muted"
-        :class="{ 'preview-placeholder': !previewImageLoaded || previewImageFailed }"
+        :class="
+          cn('preview-frame relative grid place-items-center rounded-lg bg-muted', {
+            'preview-placeholder': !previewImageLoaded || previewImageFailed,
+          })
+        "
       >
         <ManagedImage
           v-if="previewUrl && !previewImageFailed"

@@ -24,6 +24,7 @@ import {
 import { computed, useTemplateRef, watch } from 'vue'
 
 import { Button } from '@ui/button'
+import { cn } from '@ui/cn'
 
 import { type KeyboardShortcut, useKeyboardShortcuts } from '../../lib/useKeyboardShortcuts'
 
@@ -177,7 +178,7 @@ watch([activeKey, lightboxOpen, itemKeys], resetWheelNavigation)
               class="rounded-none opacity-75 hover:bg-transparent hover:text-inherit hover:opacity-100"
               @click="currentItem && action.action(currentItem)"
             >
-              <span class="size-6" :class="action.icon" />
+              <span :class="cn('size-6', action.icon)" />
             </Button>
           </div>
         </div>

@@ -16,6 +16,7 @@ import DownloadSelectionButton from '@/shared/components/downloads/DownloadSelec
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
+import { cn } from '@ui/cn'
 import { Select } from '@ui/select'
 import { SettingsPopover } from '@ui/settings-popover'
 import { Slider } from '@ui/slider'
@@ -128,7 +129,7 @@ function updateAuthorFollowState(userId: number, followed: boolean) {
       <template #actions>
         <div class="flex items-center gap-2">
           <Button variant="secondary" :disabled="isRefreshing" @click="refreshCurrentView">
-            <RefreshCw :class="isRefreshing ? 'animate-spin' : ''" :size="17" />
+            <RefreshCw :class="cn({ 'animate-spin': isRefreshing })" :size="17" />
             刷新
           </Button>
           <SettingsPopover title="发现页显示设置">

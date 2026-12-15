@@ -3,6 +3,7 @@ import { UserRound } from '@lucide/vue'
 import { ref } from 'vue'
 
 import type { AuthorSummary } from '@/features/authors/author-api'
+import { cn } from '@ui/cn'
 import { ManagedImage } from '@ui/image'
 
 withDefaults(
@@ -34,8 +35,13 @@ function markAvatarUnavailable(userId: number) {
       v-for="user in users"
       :key="user.userId"
       type="button"
-      class="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-left transition hover:border-primary/50 hover:bg-accent"
-      :class="selectedUserId === user.userId ? 'border-primary bg-accent ring-1 ring-primary' : ''"
+      :class="
+        cn(
+          'flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left',
+          'cursor-pointer transition hover:border-primary/50 hover:bg-accent',
+          selectedUserId === user.userId ? 'border-primary bg-accent ring-1 ring-primary' : '',
+        )
+      "
       @click="emit('select', user)"
     >
       <span

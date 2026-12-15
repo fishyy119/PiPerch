@@ -6,6 +6,7 @@ import { RouterLink, type UseLinkReturn } from 'vue-router'
 import type { ArtworkGroup } from '@/features/groups/groups-api'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
+import { cn } from '@ui/cn'
 import { SmartCropImage } from '@ui/image'
 
 const props = defineProps<{
@@ -33,8 +34,11 @@ async function openGroup(event: MouseEvent, navigate: UseLinkReturn['navigate'])
 <template>
   <Card as="article" class="group relative isolate h-36 min-w-0">
     <div
-      class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
-      :class="{ invisible: group.coverArtworkId !== null && !coverVisible }"
+      :class="
+        cn('pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]', {
+          invisible: group.coverArtworkId !== null && !coverVisible,
+        })
+      "
     >
       <SmartCropImage
         v-if="group.coverArtworkId !== null"
@@ -50,7 +54,13 @@ async function openGroup(event: MouseEvent, navigate: UseLinkReturn['navigate'])
       />
       <div
         v-else
-        class="size-full bg-[url(/favicon.png)] bg-size-[6rem] bg-center bg-no-repeat opacity-20 transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 dark:opacity-25"
+        :class="
+          cn(
+            'size-full bg-[url(/favicon.png)] bg-size-[6rem] bg-center bg-no-repeat',
+            'opacity-20 dark:opacity-25',
+            'transition-transform duration-300 ease-out motion-safe:group-hover:scale-105',
+          )
+        "
       />
       <div v-if="coverVisible" class="absolute inset-0 bg-card/70 dark:bg-card/75" />
     </div>
@@ -62,7 +72,13 @@ async function openGroup(event: MouseEvent, navigate: UseLinkReturn['navigate'])
     >
       <a
         :href="href"
-        class="flex size-full cursor-default flex-col rounded-[inherit] pt-3 pr-3 pb-1.5 pl-4 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        :class="
+          cn(
+            'flex size-full flex-col rounded-[inherit] pt-3 pr-3 pb-1.5 pl-4',
+            'cursor-default select-none',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          )
+        "
         @click="openGroup($event, navigate)"
       >
         <h3 class="truncate pr-10 font-medium" :title="group.name">{{ group.name }}</h3>

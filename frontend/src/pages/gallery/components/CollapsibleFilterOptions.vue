@@ -27,8 +27,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <template>
-  <div class="relative" :class="expanded && overflowing ? 'pb-9' : ''">
-    <div :class="expanded ? '' : 'max-h-28 overflow-hidden'">
+  <div :class="cn('relative', { 'pb-9': expanded && overflowing })">
+    <div :class="cn({ 'max-h-28 overflow-hidden': !expanded })">
       <div ref="content" class="flex flex-wrap gap-2">
         <slot />
       </div>

@@ -26,6 +26,7 @@ import { firstQueryValue } from '@/shared/lib/route-query'
 import { useKeyboardShortcuts } from '@/shared/lib/useKeyboardShortcuts'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
+import { cn } from '@ui/cn'
 import { FilterButton } from '@ui/filter-button'
 import { Pagination } from '@ui/pagination'
 import { SearchInput } from '@ui/search-input'
@@ -290,7 +291,7 @@ useKeyboardShortcuts([
     >
       <RefreshCw
         :size="17"
-        :class="{ 'animate-spin': refreshAuthorSummarysMutation.isPending.value }"
+        :class="cn({ 'animate-spin': refreshAuthorSummarysMutation.isPending.value })"
       />
       <span class="hidden lg:inline">刷新关注</span>
     </Button>
@@ -309,7 +310,7 @@ useKeyboardShortcuts([
 
   <GalleryFilterPopup v-model:open="filterOpen" />
 
-  <div :class="layout === 'grid' && selection.enabled ? 'pb-40 sm:pb-28' : ''">
+  <div :class="cn({ 'pb-40 sm:pb-28': layout === 'grid' && selection.enabled })">
     <div class="mb-5 grid gap-3 sm:hidden">
       <div class="flex gap-2">
         <FilterButton

@@ -60,8 +60,14 @@ function toggleFolder(folder: BookmarkFolder) {
       @click="toggleFolder(folder)"
     >
       <span
-        class="grid size-5 shrink-0 place-items-center rounded-md border border-input bg-background"
-        :class="isSelected(folder) ? 'border-primary bg-primary text-primary-foreground' : ''"
+        :class="
+          cn(
+            'grid size-5 shrink-0 place-items-center rounded-md border',
+            isSelected(folder)
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-input bg-background',
+          )
+        "
       >
         <Check v-if="isSelected(folder)" :size="13" :stroke-width="3" />
       </span>

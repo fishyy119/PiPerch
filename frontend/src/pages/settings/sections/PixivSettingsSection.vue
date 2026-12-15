@@ -7,6 +7,7 @@ import { validatePixivCookie } from '@/features/settings/settings-api'
 import { useSettingField } from '@/features/settings/useSettingField'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
+import { cn } from '@ui/cn'
 import { Switch } from '@ui/switch'
 import { Textarea } from '@ui/textarea'
 import { toast } from '@ui/toast'
@@ -59,9 +60,13 @@ const validationMutation = useMutation({
     >
       <template #status>
         <span
-          class="rounded-full px-2.5 py-0.5 text-xs"
           :class="
-            configured ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground'
+            cn(
+              'rounded-full px-2.5 py-0.5 text-xs',
+              configured
+                ? 'bg-secondary text-secondary-foreground'
+                : 'bg-muted text-muted-foreground',
+            )
           "
         >
           {{ configured ? '已配置' : '未配置' }}

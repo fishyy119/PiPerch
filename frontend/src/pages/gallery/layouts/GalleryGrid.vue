@@ -5,6 +5,7 @@ import { usePreference } from '@/app/usePreference'
 import type { ArtworkSummary } from '@/features/artworks/artworks-api'
 import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
 import { useMarqueeSelection } from '@/shared/lib/useMarqueeSelection'
+import { cn } from '@ui/cn'
 
 import LibraryArtworkCard from '../components/LibraryArtworkCard.vue'
 
@@ -31,8 +32,7 @@ watch(() => props.artworks, marquee.reset)
 <template>
   <div
     ref="root"
-    class="gallery-grid"
-    :class="{ 'select-none': selection.enabled }"
+    :class="cn('gallery-grid', { 'select-none': selection.enabled })"
     :style="{ '--gallery-card-width': `${String(cardWidth)}px` }"
     @click.capture="marquee.handleClick"
   >

@@ -47,7 +47,7 @@ const model = defineModel<string>({ required: true })
       v-for="item in items"
       :key="item.value"
       :value="item.value"
-      :class="teleportTo === undefined ? 'mt-4' : ''"
+      :class="cn({ 'mt-4': teleportTo === undefined })"
     >
       <slot :name="item.value" :item="item">
         <slot :item="item" />

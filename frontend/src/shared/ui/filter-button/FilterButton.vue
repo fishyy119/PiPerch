@@ -36,7 +36,7 @@ const emit = defineEmits<{
           {{ activeCount }}
         </span>
       </span>
-      <span :class="{ 'hidden lg:inline': hideLabelUntilLarge }">筛选</span>
+      <span :class="cn({ 'hidden lg:inline': hideLabelUntilLarge })">筛选</span>
     </Button>
 
     <button

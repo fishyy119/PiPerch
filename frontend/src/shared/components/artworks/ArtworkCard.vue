@@ -10,6 +10,7 @@ import { ImageOff } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { cn } from '@ui/cn'
 import { SmartCropImage } from '@ui/image'
 
 import ArtworkPagePreview, { type ArtworkPreviewUrlResolver } from './ArtworkPagePreview.vue'
@@ -49,12 +50,17 @@ watch(
 
 <template>
   <article
-    class="min-w-0 rounded-xl ring-primary transition"
-    :class="selected ? 'bg-primary ring-3' : 'ring-0'"
+    :class="
+      cn('min-w-0 rounded-xl ring-primary transition', selected ? 'bg-primary ring-3' : 'ring-0')
+    "
   >
     <div
-      class="group relative aspect-square overflow-hidden bg-muted"
-      :class="selected && (showTitle || showAuthor) ? 'rounded-t-xl' : 'rounded-xl'"
+      :class="
+        cn(
+          'group relative aspect-square overflow-hidden bg-muted',
+          selected && (showTitle || showAuthor) ? 'rounded-t-xl' : 'rounded-xl',
+        )
+      "
     >
       <component
         :is="linkComponent"
@@ -88,22 +94,27 @@ watch(
 
     <div
       v-if="showTitle || showAuthor"
-      class="rounded-b-xl p-2.5"
-      :class="selected ? 'text-primary-foreground' : ''"
+      :class="cn('rounded-b-xl p-2.5', { 'text-primary-foreground': selected })"
     >
       <component
         :is="linkComponent"
         v-if="showTitle"
         v-bind="linkAttributes"
-        class="block truncate text-sm font-semibold transition-colors"
-        :class="selected ? '' : 'hover:text-primary'"
+        :class="
+          cn('block truncate text-sm font-semibold transition-colors', {
+            'hover:text-primary': !selected,
+          })
+        "
       >
         {{ title }}
       </component>
       <slot v-if="showAuthor" name="author" :author-name="authorName" :selected="selected">
         <span
-          class="mt-0.5 block truncate text-xs transition-colors"
-          :class="selected ? '' : 'text-muted-foreground'"
+          :class="
+            cn('mt-0.5 block truncate text-xs transition-colors', {
+              'text-muted-foreground': !selected,
+            })
+          "
         >
           {{ authorName }}
         </span>

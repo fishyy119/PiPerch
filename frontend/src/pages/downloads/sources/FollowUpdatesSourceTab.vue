@@ -7,6 +7,7 @@ import { discover } from '@/features/discovery/discovery-api'
 import { useDownloadSelection } from '@/features/downloads/download-selection'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
+import { cn } from '@ui/cn'
 
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
 
@@ -70,7 +71,7 @@ async function refresh() {
           <p class="mt-1 text-sm text-muted-foreground">按 Pixiv 返回顺序展示关注作者的新作品。</p>
         </div>
         <Button variant="secondary" :disabled="updatesQuery.isFetching.value" @click="refresh">
-          <RefreshCw :class="updatesQuery.isFetching.value ? 'animate-spin' : ''" :size="18" />
+          <RefreshCw :class="cn({ 'animate-spin': updatesQuery.isFetching.value })" :size="18" />
           {{ updatesQuery.isFetching.value ? '读取中…' : '刷新' }}
         </Button>
       </div>

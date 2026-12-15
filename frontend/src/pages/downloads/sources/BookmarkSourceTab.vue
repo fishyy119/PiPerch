@@ -13,6 +13,7 @@ import { useBookmarkPreview } from '@/features/downloads/useBookmarkPreview'
 import { useLibraryMembershipStore } from '@/features/library/library-membership'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
+import { cn } from '@ui/cn'
 
 import BookmarkFolderSelector from '../BookmarkFolderSelector.vue'
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
@@ -189,7 +190,7 @@ function toggleAllWorks() {
             :disabled="foldersQuery.isFetching.value"
             @click="refreshFolders"
           >
-            <RefreshCw :class="foldersQuery.isFetching.value ? 'animate-spin' : ''" :size="18" />
+            <RefreshCw :class="cn({ 'animate-spin': foldersQuery.isFetching.value })" :size="18" />
             {{ foldersQuery.isFetching.value ? '刷新中…' : '刷新' }}
           </Button>
           <Button

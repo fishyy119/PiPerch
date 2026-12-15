@@ -10,6 +10,7 @@ import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { Checkbox } from '@ui/checkbox'
+import { cn } from '@ui/cn'
 import { Dialog } from '@ui/dialog'
 import { toast } from '@ui/toast'
 
@@ -99,8 +100,12 @@ async function createGroup(name: string) {
         v-for="group in groupCards"
         :key="group.groupId"
         :title="group.description ?? undefined"
-        class="flex min-h-10 items-center justify-between gap-2 px-2.5 py-1.5"
-        :class="busy ? 'cursor-not-allowed' : 'cursor-pointer'"
+        :class="
+          cn(
+            'flex min-h-10 items-center justify-between gap-2 px-2.5 py-1.5',
+            busy ? 'cursor-not-allowed' : 'cursor-pointer',
+          )
+        "
         @click="setMembership(group.groupId, group.initialState, group.state !== true)"
       >
         <span class="min-w-0 flex-1 truncate text-sm font-medium">

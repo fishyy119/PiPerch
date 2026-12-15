@@ -12,6 +12,7 @@ import DownloadSelectionButton from '@/shared/components/downloads/DownloadSelec
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
+import { cn } from '@ui/cn'
 import { SettingsPopover } from '@ui/settings-popover'
 import { Slider } from '@ui/slider'
 import { toast } from '@ui/toast'
@@ -63,7 +64,7 @@ async function refreshRecommendations() {
           @click="refreshRecommendations"
         >
           <RefreshCw
-            :class="recommendationsQuery.isFetching.value ? 'animate-spin' : ''"
+            :class="cn({ 'animate-spin': recommendationsQuery.isFetching.value })"
             :size="18"
           />
           刷新

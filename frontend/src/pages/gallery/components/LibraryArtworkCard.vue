@@ -108,7 +108,7 @@ function handleCardDragStart(event: DragEvent) {
           :disabled="favoriteMutation.isPending.value"
           @click.prevent.stop="favoriteMutation.mutate()"
         >
-          <Heart :size="28" :class="artwork.isFavorite ? 'fill-destructive' : 'fill-card'" />
+          <Heart :size="28" :class="cn(artwork.isFavorite ? 'fill-destructive' : 'fill-card')" />
         </button>
       </template>
 

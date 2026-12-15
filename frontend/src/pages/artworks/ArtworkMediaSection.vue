@@ -34,6 +34,7 @@ import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/lib/useKey
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { Checkbox } from '@ui/checkbox'
+import { cn } from '@ui/cn'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { LightboxGallery, type LightboxItem } from '@ui/lightbox-gallery'
 import { Popover } from '@ui/popover'
@@ -284,8 +285,12 @@ useKeyboardShortcuts(() =>
           v-for="page in visiblePageIndexes"
           :key="page"
           type="button"
-          class="relative size-20 overflow-hidden rounded-lg bg-muted ring-primary transition"
-          :class="currentPage === page ? 'ring-2' : 'opacity-65 hover:opacity-100'"
+          :class="
+            cn(
+              'relative size-20 overflow-hidden rounded-lg bg-muted ring-primary transition',
+              currentPage === page ? 'ring-2' : 'opacity-65 hover:opacity-100',
+            )
+          "
           @click="selectedMediaKey = mediaUrl(page)"
         >
           <img

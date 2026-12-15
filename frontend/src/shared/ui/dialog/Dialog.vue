@@ -81,9 +81,11 @@ function close() {
           <div
             v-if="title || $slots.title || $slots['header-actions']"
             :class="
-              $slots['header-actions']
-                ? 'flex shrink-0 items-center justify-between gap-3'
-                : 'contents'
+              cn(
+                $slots['header-actions']
+                  ? 'flex shrink-0 items-center justify-between gap-3'
+                  : 'contents',
+              )
             "
           >
             <DialogTitle v-if="title || $slots.title" :class="cn('font-semibold', titleClass)">

@@ -23,6 +23,7 @@ import {
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
+import { cn } from '@ui/cn'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { Dialog } from '@ui/dialog'
 import { toast } from '@ui/toast'
@@ -163,7 +164,7 @@ async function applyFavoriteSync() {
             :disabled="checkingFavoriteSync || applyingFavoriteSync"
             @click="checkFavoriteSync"
           >
-            <RefreshCw :size="17" :class="checkingFavoriteSync ? 'animate-spin' : ''" />
+            <RefreshCw :size="17" :class="cn({ 'animate-spin': checkingFavoriteSync })" />
             {{ checkingFavoriteSync ? '正在检查…' : '检查同步差异' }}
           </Button>
         </div>

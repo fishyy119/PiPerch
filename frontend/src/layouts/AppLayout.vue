@@ -144,11 +144,12 @@ const navigation = [
         <h1 v-if="showPageTitle" class="shrink-0 font-semibold">{{ pageTitle }}</h1>
         <div
           id="topbar-actions"
-          class="flex min-w-0 flex-1"
-          :class="showPageTitle ? 'ml-auto justify-end' : 'justify-start'"
+          :class="
+            cn('flex min-w-0 flex-1', showPageTitle ? 'ml-auto justify-end' : 'justify-start')
+          "
         />
       </header>
-      <main :class="route.meta.flushContent === true ? 'w-full' : 'w-full p-4 md:p-6'">
+      <main :class="cn('w-full', { 'p-4 md:p-6': route.meta.flushContent !== true })">
         <RouterView />
       </main>
     </div>
