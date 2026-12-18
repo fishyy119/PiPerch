@@ -76,17 +76,14 @@ const confirmedFolderSummary = computed(() => {
 const selectableArtworkIds = computed(() =>
   (loadedSelection.value?.remoteIds ?? []).filter((id) => !library.isInLibrary(id)),
 )
-const allWorksSelected = computed(() => {
-  const loaded = loadedSelection.value
-  return (
-    loaded !== null &&
-    loaded.key === selectionKey(confirmedFolders.value) &&
+const allWorksSelected = computed(
+  () =>
+    loadedSelection.value?.key === selectionKey(confirmedFolders.value) &&
     selectableArtworkIds.value.length > 0 &&
     selectableArtworkIds.value.every((artworkId) =>
       selection.isSelected({ source: 'pixiv', remoteId: artworkId }),
-    )
-  )
-})
+    ),
+)
 
 const emptyMessage = computed(() => {
   if (confirmedFolders.value.length === 0) return '请先选择收藏夹并确认。'
