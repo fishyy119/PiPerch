@@ -9,9 +9,11 @@ import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspa
 const props = defineProps<{
   html: string
   links: Record<string, ArtworkLink>
+  externalLinks: Record<string, string | null>
 }>()
 const router = useRouter()
 const { requestPreview } = useDownloadWorkspaceStore()
+
 const clean = computed(() => {
   const sanitized = DOMPurify.sanitize(props.html)
   const document = new DOMParser().parseFromString(sanitized, 'text/html')
@@ -32,6 +34,10 @@ const clean = computed(() => {
       return
     }
     if (link?.source === 'pixiv') anchor.dataset.pixivArtworkId = String(link.remoteId)
+
+    const externalTarget = props.externalLinks[href]
+    if (externalTarget === null) anchor.removeAttribute('href')
+    else if (typeof externalTarget === 'string') anchor.href = externalTarget
 
     // 严格限制外链行为
     anchor.target = '_blank'

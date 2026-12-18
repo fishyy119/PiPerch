@@ -60,6 +60,7 @@ function filterByGroup(groupId: number) {
       class="mt-5 text-sm leading-7"
       :html="artwork.description"
       :links="artwork.artworkLinks"
+      :external-links="artwork.externalLinks"
     />
     <p v-else class="mt-5 text-sm text-muted-foreground">作者没有为这件作品添加说明。</p>
 

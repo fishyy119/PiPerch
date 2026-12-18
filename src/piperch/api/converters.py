@@ -54,12 +54,14 @@ def artwork_image_response(image: ArtworkImageSummary) -> ArtworkImageResponse:
 def artwork_detail_response(
     detail: ArtworkDetail,
     artwork_links: dict[str, ArtworkLinkResponse],
+    external_links: dict[str, str | None],
     images: Sequence[ArtworkImageSummary],
 ) -> ArtworkDetailResponse:
     return ArtworkDetailResponse(
         **artwork_summary_response(detail.summary).model_dump(),
         description=detail.description,
         artwork_links=artwork_links,
+        external_links=external_links,
         tags=[
             TagResponse(
                 tag_id=tag.tag_id,

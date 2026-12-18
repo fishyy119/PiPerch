@@ -389,6 +389,7 @@ class ArtworkLinkResponse(ApiModel):
 class ArtworkDetailResponse(ArtworkSummaryResponse):
     description: str
     artwork_links: dict[str, ArtworkLinkResponse]
+    external_links: dict[str, str | None]
     tags: list[TagResponse]
     groups: list[ArtworkGroupRecordResponse]
     images: list[ArtworkImageResponse]

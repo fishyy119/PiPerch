@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
+
+from pydantic import AnyHttpUrl
 
 from piperch.domain.sources import ArtworkSource
 
 _PIXIV_ARTWORK_PATH_PATTERN = re.compile(r"/(?:[a-z]{2}(?:-[a-z]{2})?/)?artworks/([0-9]+)/?", re.IGNORECASE)
+_PIXIV_JUMP_URL_PATTERN = re.compile(r"(?:(?:https?:)?//(?:www\.)?pixiv\.net)?/jump\.php\?(.*)", re.IGNORECASE)
 _FANBOX_POST_URL_PATTERNS = (
     # 作者子域名投稿链接。
     re.compile(
@@ -32,6 +35,18 @@ def _positive_safe_id(value: str | None) -> int | None:
         return None
     number = int(digits)
     return number if number <= 2**53 - 1 else None
+
+
+def _decode_jump_target(value: str) -> str | None:
+    try:
+        # 兼容原始与整体 URL 编码的目标地址，保留目标地址自身的转义字符。
+        target = value if value.lower().startswith(("http://", "https://")) else unquote(value, errors="strict")
+        target = target.strip()
+        if not target.lower().startswith(("http://", "https://")):
+            return None
+        return str(AnyHttpUrl(target))
+    except ValueError:
+        return None
 
 
 def _artwork_reference_from_url(value: str) -> tuple[ArtworkSource, int] | None:
@@ -62,24 +77,31 @@ def _artwork_reference_from_url(value: str) -> tuple[ArtworkSource, int] | None:
     return None
 
 
-class _ArtworkLinkParser(HTMLParser):
+class _DescriptionLinkParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self.links: dict[ArtworkSource, dict[str, int]] = {}
+        self.artwork_links: dict[ArtworkSource, dict[str, int]] = {}
+        self.external_links: dict[str, str | None] = {}
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag != "a":
             return
         href = next((value for name, value in attrs if name == "href"), None)
-        if href is None or (reference := _artwork_reference_from_url(href)) is None:
+        if href is None:
+            return
+        # HTMLParser 与前端读取 href 时都会解码 HTML 实体，DOMPurify 还会移除属性首尾空白。
+        href = href.strip()
+        if (jump := _PIXIV_JUMP_URL_PATTERN.fullmatch(href)) is not None:
+            self.external_links[href] = _decode_jump_target(jump[1])
+            return
+        if (reference := _artwork_reference_from_url(href)) is None:
             return
         source, remote_id = reference
-        # HTMLParser 与前端读取 href 时都会解码 HTML 实体，保留相同的映射键。
-        self.links.setdefault(source, {})[href] = remote_id
+        self.artwork_links.setdefault(source, {})[href] = remote_id
 
 
-def parse_artwork_links(document: str) -> dict[ArtworkSource, dict[str, int]]:
-    """按来源收集简介中可识别的作品链接及原始作品 ID。"""
-    parser = _ArtworkLinkParser()
+def parse_description_links(document: str) -> tuple[dict[ArtworkSource, dict[str, int]], dict[str, str | None]]:
+    """收集简介中可识别的作品链接及原始作品 ID、需要改写的外链及目标地址。"""
+    parser = _DescriptionLinkParser()
     parser.feed(document)
-    return parser.links
+    return parser.artwork_links, parser.external_links

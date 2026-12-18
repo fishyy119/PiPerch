@@ -83,6 +83,7 @@ export const artworkDetailSchema = artworkSummaryWireSchema
   .extend({
     description: z.string(),
     artworkLinks: z.record(z.string(), artworkLinkSchema),
+    externalLinks: z.record(z.string(), z.string().nullable()).default({}),
     tags: z.array(tagSchema),
     groups: z.array(artworkGroupSchema.pick({ groupId: true, name: true, description: true })),
     images: z.array(artworkImageSchema),

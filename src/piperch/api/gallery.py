@@ -13,7 +13,7 @@ from pydantic import Field
 from piperch.application.container import AppContainer
 from piperch.domain.artworks import ArtworkType
 from piperch.errors import ConflictError, NotFoundError
-from piperch.services.artwork_links import parse_artwork_links
+from piperch.services.artwork_links import parse_description_links
 
 from .converters import artwork_detail_response, artwork_image_response, artwork_summary_response
 from .dependencies import get_container
@@ -114,7 +114,8 @@ def get_artwork(
 ) -> ArtworkDetailResponse:
     detail = container.artworks.get_detail(artwork_id)
     artwork_links: dict[str, ArtworkLinkResponse] = {}
-    for source, links in parse_artwork_links(detail.description).items():
+    artwork_references, external_links = parse_description_links(detail.description)
+    for source, links in artwork_references.items():
         local_ids = container.artworks.find_local_ids(list(links.values()), source)
         artwork_links.update(
             {
@@ -129,6 +130,7 @@ def get_artwork(
     return artwork_detail_response(
         detail,
         artwork_links,
+        external_links,
         container.artworks.list_artwork_images([artwork_id]),
     )
 
