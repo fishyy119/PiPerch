@@ -1,5 +1,4 @@
-import userEvent from '@testing-library/user-event'
-import { render, screen } from '@testing-library/vue'
+import { fireEvent, render, screen } from '@testing-library/vue'
 import { vi } from 'vitest'
 
 import type { BookmarkFolder, BookmarkFolderReference } from '@/features/discovery/discovery-api'
@@ -21,7 +20,6 @@ const folders: BookmarkFolder[] = [
 
 describe('收藏夹选择', () => {
   it('同一范围内让全部收藏与普通标签互斥', async () => {
-    const user = userEvent.setup()
     const onUpdate = vi.fn<(folders: BookmarkFolderReference[]) => void>()
     const view = render(BookmarkFolderSelector, {
       props: {
@@ -34,7 +32,7 @@ describe('收藏夹选择', () => {
       },
     })
 
-    await user.click(screen.getByTitle('公开收藏 / 全部收藏'))
+    await fireEvent.click(screen.getByTitle('公开收藏 / 全部收藏'))
     expect(new Set(onUpdate.mock.lastCall?.[0])).toEqual(
       new Set([
         { visibility: 'public', tag: null },
@@ -50,7 +48,7 @@ describe('收藏夹选择', () => {
       ],
       'onUpdate:selectedFolders': onUpdate,
     })
-    await user.click(screen.getByTitle('公开收藏 / 风景'))
+    await fireEvent.click(screen.getByTitle('公开收藏 / 风景'))
     expect(new Set(onUpdate.mock.lastCall?.[0])).toEqual(
       new Set([
         { visibility: 'public', tag: '风景' },

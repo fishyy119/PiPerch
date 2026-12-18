@@ -18,17 +18,17 @@ describe('下载候选选择', () => {
     const first = discoveryItem(100)
     const second = discoveryItem(200)
     const fanbox = discoveryItem(100, { source: 'fanbox', authorId: 42 })
-    selection.addAll([first, second])
-    selection.addAll([first, fanbox])
-    selection.setSelected([
-      ...selection.selectedReferences,
-      { source: 'fanbox', remoteId: 100, authorId: 42 },
-    ])
-
-    expect(selection.selectedReferences).toEqual([
+    const expected: DownloadReference[] = [
       ...pixivReferences(100, 200),
       { source: 'fanbox', remoteId: 100, authorId: 42 },
-    ])
+    ]
+
+    selection.addAll([first, second])
+    selection.addAll([first, fanbox])
+    expect(selection.selectedReferences).toEqual(expected)
+
+    selection.setSelected([...selection.selectedReferences, ...pixivReferences(100)])
+    expect(selection.selectedReferences).toEqual(expected)
   })
 
   it('已入库作品不可重选，旧快照和预览不能覆盖馆藏事件', () => {
@@ -37,13 +37,17 @@ describe('下载候选选择', () => {
     const first = discoveryItem(100)
     selection.addAll([first, discoveryItem(200)])
     library.applyReference({ source: 'pixiv', remoteId: 100, localArtworkId: 501 }, true)
+
     selection.toggle(first)
+    expect(selection.selectedReferences).toEqual(pixivReferences(200))
+
     selection.setSelected(pixivReferences(100, 200))
     expect(selection.selectedReferences).toEqual(pixivReferences(200))
 
     library.applyReference({ source: 'pixiv', remoteId: 100, localArtworkId: 501 }, false)
     const oldSnapshot = discoveryItem(100, { inLibrary: true, localArtworkId: 1 })
-    selection.cacheItems([oldSnapshot])
+    // 同一批候选里有新作品时，旧快照也不能覆盖已有的馆藏状态。
+    selection.cacheItems([oldSnapshot, discoveryItem(201)])
     selection.toggle(oldSnapshot)
     expect(selection.selectedReferences).toEqual(pixivReferences(200, 100))
     expect(library.localId(100)).toBe(501)
