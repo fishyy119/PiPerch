@@ -39,17 +39,14 @@ const { candidates, page, nextPage, totalPages, emptyMessage, mutation, loadPage
 const selectableAuthorArtworkIds = computed(() =>
   (loadedAuthorSelection.value?.remoteIds ?? []).filter((id) => !library.isInLibrary(id)),
 )
-const allAuthorWorksSelected = computed(() => {
-  const loaded = loadedAuthorSelection.value
-  return (
-    loaded !== null &&
-    loaded.userId === currentUserId.value &&
+const allAuthorWorksSelected = computed(
+  () =>
+    loadedAuthorSelection.value?.userId === currentUserId.value &&
     selectableAuthorArtworkIds.value.length > 0 &&
     selectableAuthorArtworkIds.value.every((artworkId) =>
       selection.isSelected({ source: 'pixiv', remoteId: artworkId }),
-    )
-  )
-})
+    ),
+)
 
 const followedUsersMutation = useMutation({
   mutationFn: () => listFollowedUsers(true),
