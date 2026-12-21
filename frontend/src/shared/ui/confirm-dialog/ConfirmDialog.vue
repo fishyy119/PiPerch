@@ -9,15 +9,16 @@ import {
   AlertDialogTitle,
 } from 'reka-ui'
 
-import { Button } from '@ui/button'
-import { cn } from '@ui/cn'
+import { Button } from '../button'
+import { type ClassValue, cn } from '../cn'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
   title: string
   description: string
   confirmText?: string
   busy?: boolean
+  class?: ClassValue
 }>()
 
 const emit = defineEmits<{ close: []; confirm: [] }>()
@@ -60,6 +61,7 @@ function updateOpen(open: boolean) {
               'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md',
               '-translate-x-1/2 -translate-y-1/2',
               'rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl',
+              props.class,
             )
           "
         >

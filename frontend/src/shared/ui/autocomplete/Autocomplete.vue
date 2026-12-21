@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import type { ClassValue } from 'clsx'
 import {
   type FocusOutsideEvent,
   type PointerDownOutsideEvent,
@@ -11,10 +10,9 @@ import {
 } from 'reka-ui'
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 
-import { Button } from '@ui/button'
-import { cn } from '@ui/cn'
-import { Input } from '@ui/input'
-
+import { Button } from '../button'
+import { type ClassValue, cn } from '../cn'
+import { Input } from '../input'
 import { useAutocomplete } from './useAutocomplete'
 
 const props = withDefaults(
@@ -25,7 +23,7 @@ const props = withDefaults(
     onRemove?: ((value: string) => void) | undefined
     class?: ClassValue
   }>(),
-  { placeholder: '', disabled: false, onRemove: undefined, class: '' },
+  { placeholder: '', onRemove: undefined },
 )
 
 const model = defineModel<string>({ default: '' })

@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
-import { cn } from '@ui/cn'
+import { cn } from '../cn'
 
 export const buttonVariants = cva(
   cn(

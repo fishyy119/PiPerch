@@ -9,8 +9,7 @@ import {
   ContextMenuSubTrigger,
 } from 'reka-ui'
 
-import { cn } from '@ui/cn'
-
+import { cn } from '../cn'
 import type { ContextMenuOption } from './ContextMenu.vue'
 
 defineOptions({ name: 'ContextMenuItems' })

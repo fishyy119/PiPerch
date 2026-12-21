@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 
-import { cn } from '@ui/cn'
+import { type ClassValue, cn } from '../cn'
 
 export interface DropdownMenuOption {
   value: string
@@ -18,10 +18,11 @@ export interface DropdownMenuOption {
   separatorBefore?: boolean
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: readonly DropdownMenuOption[]
     align?: 'start' | 'center' | 'end'
+    class?: ClassValue
   }>(),
   { align: 'end' },
 )
@@ -37,7 +38,13 @@ const emit = defineEmits<{ select: [value: string] }>()
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
-        class="z-50 min-w-44 origin-(--reka-dropdown-menu-content-transform-origin) rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
+        :class="
+          cn(
+            'z-50 min-w-44 origin-(--reka-dropdown-menu-content-transform-origin) rounded-xl',
+            'border border-border bg-popover p-1 text-popover-foreground shadow-xl',
+            props.class,
+          )
+        "
         data-app-floating-content
         :align="align"
         :side-offset="6"

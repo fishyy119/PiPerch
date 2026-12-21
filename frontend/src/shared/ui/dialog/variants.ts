@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
-import { cn } from '@ui/cn'
+import { cn } from '../cn'
 
 export const dialogContentVariants = cva('fixed z-50 border-border shadow-2xl', {
   variants: {

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { type ClassValue, cn } from '../cn'
+
 const props = withDefaults(
   defineProps<{
     modelValue?: string | number
     modelModifiers?: { number?: boolean; trim?: boolean }
+    class?: ClassValue
   }>(),
   { modelValue: '', modelModifiers: () => ({}) },
 )
@@ -25,7 +28,13 @@ function updateValue(event: Event) {
 <template>
   <input
     :value="modelValue"
-    class="min-h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+    :class="
+      cn(
+        'min-h-10 w-full rounded-xl border border-input bg-background',
+        'px-3 py-2 text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+        props.class,
+      )
+    "
     @input="updateValue"
     @blur="emit('blur', $event)"
   />

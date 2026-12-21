@@ -2,20 +2,18 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { computed, watch } from 'vue'
 
-import { Button } from '@ui/button'
-import { cn } from '@ui/cn'
-import { Input } from '@ui/input'
+import { Button } from '../button'
+import { type ClassValue, cn } from '../cn'
+import { Input } from '../input'
 
-const props = withDefaults(
-  defineProps<{
-    page: number
-    nextPage: number | null
-    totalPages: number | null
-    pending: boolean
-    compact?: boolean
-  }>(),
-  { compact: false },
-)
+const props = defineProps<{
+  page: number
+  nextPage: number | null
+  totalPages: number | null
+  pending: boolean
+  compact?: boolean
+  class?: ClassValue
+}>()
 const pageInput = defineModel<string>({ default: '1' })
 const emit = defineEmits<{ loadPage: [page: number] }>()
 const targetPage = computed(() => Number(pageInput.value))
@@ -45,7 +43,13 @@ function jump() {
 
 <template>
   <div
-    :class="cn('flex flex-wrap items-center gap-2', compact ? 'justify-center' : 'justify-between')"
+    :class="
+      cn(
+        'flex flex-wrap items-center gap-2',
+        compact ? 'justify-center' : 'justify-between',
+        props.class,
+      )
+    "
   >
     <Button
       variant="secondary"
@@ -66,7 +70,7 @@ function jump() {
         第
         <Input
           v-model="pageInput"
-          class="w-12! px-1! text-center"
+          class="w-12 px-1 text-center"
           inputmode="numeric"
           pattern="[0-9]+"
           :disabled="pending || totalPages <= 1"

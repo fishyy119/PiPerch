@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Check, ChevronDown } from '@lucide/vue'
-import type { ClassValue } from 'clsx'
 import {
   SelectContent,
   SelectItem,
@@ -11,10 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
   SelectViewport,
+  useForwardProps,
 } from 'reka-ui'
 
-import { cn } from '@ui/cn'
-
+import { type ClassValue, cn } from '../cn'
 import { type SelectTriggerVariants, selectTriggerVariants } from './variants'
 
 export interface SelectOption {
@@ -31,14 +30,15 @@ const props = withDefaults(
     size?: NonNullable<SelectTriggerVariants['size']>
     class?: ClassValue
   }>(),
-  { placeholder: '请选择', disabled: false, size: 'default', class: '' },
+  { placeholder: '请选择', size: 'default' },
 )
 
+const forwarded = useForwardProps(() => ({ disabled: props.disabled }))
 const model = defineModel<string>({ default: '' })
 </script>
 
 <template>
-  <SelectRoot v-model="model" :disabled="disabled">
+  <SelectRoot v-bind="forwarded" v-model="model">
     <SelectTrigger :class="cn(selectTriggerVariants({ size }), props.class)">
       <SelectValue :placeholder="placeholder" />
       <ChevronDown class="shrink-0 text-muted-foreground" :size="16" />

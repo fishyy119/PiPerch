@@ -23,10 +23,9 @@ import {
 } from 'reka-ui'
 import { computed, useTemplateRef, watch } from 'vue'
 
-import { Button } from '@ui/button'
-import { cn } from '@ui/cn'
-
 import { type KeyboardShortcut, useKeyboardShortcuts } from '../../lib/useKeyboardShortcuts'
+import { Button } from '../button'
+import { type ClassValue, cn } from '../cn'
 
 const WHEEL_NAVIGATION_THRESHOLD_PX = 40
 
@@ -35,6 +34,7 @@ const props = withDefaults(
     items: readonly LightboxItem[]
     actions?: readonly LightboxAction[]
     shortcuts?: readonly KeyboardShortcut[]
+    class?: ClassValue
   }>(),
   { actions: () => [], shortcuts: () => [] },
 )
@@ -140,7 +140,12 @@ watch([activeKey, lightboxOpen, itemKeys], resetWheelNavigation)
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-40 bg-foreground/80 dark:bg-background/80" />
       <DialogContent
-        class="fixed inset-0 z-50 overflow-hidden text-background outline-none dark:text-foreground"
+        :class="
+          cn(
+            'fixed inset-0 z-50 overflow-hidden text-background outline-none dark:text-foreground',
+            props.class,
+          )
+        "
         @open-auto-focus.prevent="content?.focus({ preventScroll: true })"
       >
         <DialogTitle class="sr-only">作品预览</DialogTitle>

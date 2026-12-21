@@ -7,37 +7,31 @@ import {
   DialogRoot,
   DialogTitle,
   DialogTrigger,
+  useForwardProps,
 } from 'reka-ui'
 
-import { cn } from '@ui/cn'
-
+import { type ClassValue, cn } from '../cn'
 import {
   type DialogContentVariants,
   dialogContentVariants,
   dialogOverlayVariants,
 } from './variants'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string
     description?: string
     position?: NonNullable<DialogContentVariants['position']>
     modal?: boolean
-    contentClass?: string
-    overlayClass?: string
-    titleClass?: string
+    class?: ClassValue
+    contentClass?: ClassValue
+    overlayClass?: ClassValue
+    titleClass?: ClassValue
   }>(),
-  {
-    title: '',
-    description: '',
-    position: 'center',
-    modal: true,
-    contentClass: '',
-    overlayClass: '',
-    titleClass: '',
-  },
+  { title: '', description: '', position: 'center' },
 )
 
+const rootProps = useForwardProps(() => ({ modal: props.modal }))
 const open = defineModel<boolean>('open', { default: false })
 
 function close() {
@@ -46,7 +40,7 @@ function close() {
 </script>
 
 <template>
-  <DialogRoot v-model:open="open" :modal="modal">
+  <DialogRoot v-bind="rootProps" v-model:open="open">
     <DialogTrigger v-if="$slots.trigger" as-child>
       <slot name="trigger" />
     </DialogTrigger>
@@ -76,7 +70,7 @@ function close() {
         <DialogContent
           v-if="open"
           force-mount
-          :class="cn(dialogContentVariants({ position }), contentClass)"
+          :class="cn(dialogContentVariants({ position }), contentClass, props.class)"
         >
           <div
             v-if="title || $slots.title || $slots['header-actions']"

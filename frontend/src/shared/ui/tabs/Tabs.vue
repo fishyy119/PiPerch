@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 
-import { cn } from '@ui/cn'
+import { cn } from '../cn'
 
 export interface TabOption {
   value: string

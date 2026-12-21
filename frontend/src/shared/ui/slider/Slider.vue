@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
-import { computed, ref, useAttrs, watch } from 'vue'
+import { reactivePick } from '@vueuse/core'
+import {
+  SliderRange,
+  SliderRoot,
+  type SliderRootProps,
+  SliderThumb,
+  SliderTrack,
+  useForwardProps,
+} from 'reka-ui'
+import { computed, ref, watch } from 'vue'
 
-import { cn } from '@ui/cn'
+import { type ClassValue, cn } from '../cn'
 
 defineOptions({ inheritAttrs: false })
 
@@ -10,19 +18,15 @@ defineSlots<{
   value?: (props: { value: number }) => unknown
 }>()
 
-const props = withDefaults(
-  defineProps<{
-    min?: number
-    max?: number
-    step?: number
-    disabled?: boolean
-  }>(),
-  { min: 0, max: 100, step: 1, disabled: false },
-)
+type SliderProps = Pick<SliderRootProps, 'min' | 'max' | 'step' | 'disabled'>
 
+const props = defineProps<SliderProps & { class?: ClassValue }>()
+
+const forwarded = useForwardProps(
+  reactivePick(props, 'min', 'max', 'step', 'disabled') as SliderProps,
+)
 const [model, modelModifiers] = defineModel<number, 'lazy'>({ default: 0 })
 const emit = defineEmits<{ commit: [value: number] }>()
-const attrs = useAttrs()
 const draftValue = ref(model.value)
 
 watch(model, (nextValue) => {
@@ -50,13 +54,15 @@ function commitValue(nextValues: number[] | undefined) {
 
 <template>
   <SliderRoot
-    v-bind="attrs"
+    v-bind="{ ...$attrs, ...forwarded }"
     v-model="values"
-    class="relative flex h-5 touch-none items-center select-none data-disabled:cursor-not-allowed data-disabled:opacity-50"
-    :min="props.min"
-    :max="props.max"
-    :step="props.step"
-    :disabled="props.disabled"
+    :class="
+      cn(
+        'relative flex h-5 touch-none items-center select-none',
+        'data-disabled:cursor-not-allowed data-disabled:opacity-50',
+        props.class,
+      )
+    "
     @value-commit="commitValue"
   >
     <SliderTrack class="relative h-1.5 grow overflow-hidden rounded-full bg-muted">

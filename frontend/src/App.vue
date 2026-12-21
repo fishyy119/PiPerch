@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { useDark } from '@vueuse/core'
+import { ConfigProvider, TooltipProvider } from 'reka-ui'
 import { RouterView } from 'vue-router'
 
-import { UiProvider } from '@ui/ui-provider'
+import { ToastHost } from '@ui/toast'
 
 useDark({ storageKey: null })
 </script>
 
 <template>
-  <UiProvider>
-    <RouterView />
-  </UiProvider>
+  <ConfigProvider>
+    <TooltipProvider :delay-duration="400" :skip-delay-duration="150">
+      <RouterView />
+      <ToastHost />
+    </TooltipProvider>
+  </ConfigProvider>
 </template>

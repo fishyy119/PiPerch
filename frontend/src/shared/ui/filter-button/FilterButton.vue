@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { SlidersHorizontal, X } from '@lucide/vue'
 
-import { Button } from '@ui/button'
-import { cn } from '@ui/cn'
+import { Button } from '../button'
+import { type ClassValue, cn } from '../cn'
 
-withDefaults(
-  defineProps<{
-    activeCount: number
-    hideLabelUntilLarge?: boolean
-  }>(),
-  { hideLabelUntilLarge: false },
-)
+const props = defineProps<{
+  activeCount: number
+  hideLabelUntilLarge?: boolean
+  class?: ClassValue
+}>()
 
 const emit = defineEmits<{
   toggle: []
@@ -19,7 +17,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="relative shrink-0">
+  <div :class="cn('relative shrink-0', props.class)">
     <Button variant="secondary" @click="emit('toggle')">
       <span class="relative inline-grid shrink-0 place-items-center">
         <SlidersHorizontal :size="17" />

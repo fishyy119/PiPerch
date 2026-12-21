@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
+import { type ClassValue, cn } from '../cn'
+
 const props = withDefaults(
   defineProps<{
     min: number
     max: number
     step?: number
     disabled?: boolean
+    class?: ClassValue
   }>(),
-  { step: 1, disabled: false },
+  { step: 1 },
 )
 
 const model = defineModel<number>({ required: true })
@@ -50,7 +53,13 @@ function commitOnEnter(event: KeyboardEvent) {
   <input
     :value="inputValue"
     type="number"
-    class="min-h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+    :class="
+      cn(
+        'min-h-10 w-full rounded-xl border border-input bg-background',
+        'px-3 py-2 text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+        props.class,
+      )
+    "
     :min="props.min"
     :max="props.max"
     :step="props.step"

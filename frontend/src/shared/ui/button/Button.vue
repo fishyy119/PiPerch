@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type { ClassValue } from 'clsx'
-
-import { cn } from '@ui/cn'
-
+import { type ClassValue, cn } from '../cn'
 import { type ButtonVariants, buttonVariants } from './variants'
 
 const props = withDefaults(
@@ -14,7 +11,7 @@ const props = withDefaults(
     disabled?: boolean
     class?: ClassValue
   }>(),
-  { as: 'button', type: 'button', variant: 'primary', size: 'default', disabled: false, class: '' },
+  { as: 'button', type: 'button', variant: 'primary', size: 'default' },
 )
 </script>
 

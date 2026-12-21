@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { Search, X } from '@lucide/vue'
 
-import { Input } from '@ui/input'
+import { type ClassValue, cn } from '../cn'
+import { Input } from '../input'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     placeholder?: string
     clearable?: boolean
     submitButton?: boolean
+    class?: ClassValue
   }>(),
-  { placeholder: '', clearable: false, submitButton: false },
+  { placeholder: '' },
 )
 
 const model = defineModel<string>({ default: '' })
@@ -22,7 +24,7 @@ function clear() {
 </script>
 
 <template>
-  <div class="relative">
+  <div :class="cn('relative', props.class)">
     <button
       v-if="submitButton"
       type="submit"

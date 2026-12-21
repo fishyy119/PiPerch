@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Settings } from '@lucide/vue'
 
-import { Button, type ButtonVariants } from '@ui/button'
-import { Popover } from '@ui/popover'
+import { Button, type ButtonVariants } from '../button'
+import { Popover } from '../popover'
 
 withDefaults(
   defineProps<{

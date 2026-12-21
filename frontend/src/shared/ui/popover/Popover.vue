@@ -1,41 +1,51 @@
 <script setup lang="ts">
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
+import { reactivePick } from '@vueuse/core'
+import {
+  PopoverContent,
+  type PopoverContentProps,
+  PopoverPortal,
+  PopoverRoot,
+  PopoverTrigger,
+  useForwardProps,
+} from 'reka-ui'
 
-import { cn } from '@ui/cn'
+import { type ClassValue, cn } from '../cn'
 
-withDefaults(
-  defineProps<{
-    side?: 'top' | 'right' | 'bottom' | 'left'
-    align?: 'start' | 'center' | 'end'
+type ContentProps = Pick<PopoverContentProps, 'side' | 'align' | 'prioritizePosition'>
+
+const props = defineProps<
+  ContentProps & {
     modal?: boolean
-    contentClass?: string
-    prioritizePosition?: boolean
-  }>(),
-  { side: 'bottom', align: 'center', modal: false, contentClass: '', prioritizePosition: false },
-)
+    class?: ClassValue
+    contentClass?: ClassValue
+  }
+>()
 
+const rootProps = useForwardProps(() => ({ modal: props.modal }))
+const contentProps = useForwardProps(
+  reactivePick(props, 'side', 'align', 'prioritizePosition') as ContentProps,
+)
 const open = defineModel<boolean>('open', { default: false })
 </script>
 
 <template>
-  <PopoverRoot v-model:open="open" :modal="modal">
+  <PopoverRoot v-bind="rootProps" v-model:open="open">
     <PopoverTrigger as-child>
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal>
       <PopoverContent
+        v-bind="contentProps"
         :class="
           cn(
             'z-50 w-72 origin-(--reka-popover-content-transform-origin) rounded-xl',
             'border border-border bg-popover p-4 text-popover-foreground shadow-xl',
             contentClass,
+            props.class,
           )
         "
         data-app-floating-content
-        :side="side"
-        :align="align"
         :side-offset="6"
-        :prioritize-position="prioritizePosition"
       >
         <slot :close="() => (open = false)" />
       </PopoverContent>
