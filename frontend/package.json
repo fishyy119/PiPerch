@@ -19,7 +19,7 @@
   "dependencies": {
     "@lucide/vue": "^1.48.0",
     "@tanstack/vue-query": "^5.90.0",
-    "@tanstack/vue-virtual": "3.14.0",
+    "@tanstack/vue-virtual": "3.14.4",
     "@unovis/ts": "^1.9.0",
     "@unovis/vue": "^1.9.0",
     "@viselect/vanilla": "^3.10.1",
