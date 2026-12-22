@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: []; confirm: [] }>()
 
-function updateOpen(open: boolean) {
+function updateOpen(open: boolean): void {
   if (!open) emit('close')
 }
 </script>

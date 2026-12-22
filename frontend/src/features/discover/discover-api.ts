@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-import { api, type ApiRequestOptions } from '@/shared/api/http'
+import { api, type ApiRequestOptions } from '@/shared/http'
 
 import { artworkTypeSchema } from '../artworks/artwork'
 import type { ArtworkSource, DownloadReference } from '../artworks/artwork-source'
-import { authorSummarySchema } from '../authors/author-api'
+import { type AuthorSummary, authorSummarySchema } from '../authors/author-api'
 
 const discoveryItemFields = {
   artworkId: z.number().int().positive(),
@@ -80,6 +80,7 @@ const discoveryResponseSchema = z.object({
     )
     .default([]),
 })
+export type DiscoveryResponse = z.infer<typeof discoveryResponseSchema>
 
 const recommendationsResponseSchema = z.object({
   items: z.array(discoveryItemSchema),
@@ -106,28 +107,31 @@ export type DiscoveryRequest =
   | { sourceType: 'bookmark'; folder: BookmarkFolderReference; page: number }
   | { sourceType: 'series'; seriesId: number; page: number }
 
-export async function discover(request: DiscoveryRequest) {
+export async function discover(request: DiscoveryRequest): Promise<DiscoveryResponse> {
   return discoveryResponseSchema.parse(await api.post<unknown>('/api/discovery', request))
 }
 
-export async function listRecommendations() {
+export async function listRecommendations(): Promise<DiscoveryItem[]> {
   return recommendationsResponseSchema.parse(
     await api.get<unknown>('/api/discovery/recommendations'),
   ).items
 }
 
-export async function listArtworkRecommendations(artworkId: number, options?: ApiRequestOptions) {
+export async function listArtworkRecommendations(
+  artworkId: number,
+  options?: ApiRequestOptions,
+): Promise<DiscoveryItem[]> {
   const path = `/api/discovery/artworks/${encodeURIComponent(String(artworkId))}/recommendations`
   return recommendationsResponseSchema.parse(await api.get<unknown>(path, options)).items
 }
 
-export async function listRecommendedUsers() {
+export async function listRecommendedUsers(): Promise<RecommendedUser[]> {
   return recommendedUsersResponseSchema.parse(
     await api.get<unknown>('/api/discovery/recommended-users'),
   ).items
 }
 
-export async function listArtworkPreviewUrls(artwork: DownloadReference) {
+export async function listArtworkPreviewUrls(artwork: DownloadReference): Promise<string[]> {
   const query =
     artwork.source === 'fanbox' ? `?source=fanbox&authorId=${String(artwork.authorId)}` : ''
   const path = `/api/discovery/artworks/${encodeURIComponent(String(artwork.remoteId))}/preview${query}`
@@ -137,25 +141,27 @@ export async function listArtworkPreviewUrls(artwork: DownloadReference) {
 export async function listSelectableUserArtworkIds(
   userId: number,
   source: ArtworkSource = 'pixiv',
-) {
+): Promise<number[]> {
   const schema = z.object({ artworkIds: z.array(z.number().int().positive()) })
   const path = `/api/discovery/users/${encodeURIComponent(String(userId))}/selectable-artwork-ids${source === 'fanbox' ? '?source=fanbox' : ''}`
   return schema.parse(await api.get<unknown>(path)).artworkIds
 }
 
-export async function searchFanboxAuthors(query: string) {
+export async function searchFanboxAuthors(query: string): Promise<AuthorSummary[]> {
   const schema = z.object({ items: z.array(authorSummarySchema) })
   return schema.parse(
     await api.get<unknown>(`/api/discovery/fanbox/authors?query=${encodeURIComponent(query)}`),
   ).items
 }
 
-export async function listBookmarkFolders() {
+export async function listBookmarkFolders(): Promise<BookmarkFolder[]> {
   const schema = z.object({ items: z.array(bookmarkFolderSchema) })
   return schema.parse(await api.get<unknown>('/api/discovery/bookmark-folders')).items
 }
 
-export async function listSelectableBookmarkArtworkIds(folders: BookmarkFolderReference[]) {
+export async function listSelectableBookmarkArtworkIds(
+  folders: BookmarkFolderReference[],
+): Promise<number[]> {
   const schema = z.object({ artworkIds: z.array(z.number().int().positive()) })
   return schema.parse(
     await api.post<unknown>('/api/discovery/bookmarks/selectable-artwork-ids', { folders }),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, LockKeyhole } from '@lucide/vue'
 
-import type { BookmarkFolder, BookmarkFolderReference } from '@/features/discovery/discovery-api'
+import type { BookmarkFolder, BookmarkFolderReference } from '@/features/discover'
 import { cn } from '@ui/cn'
 
 const props = defineProps<{
@@ -13,16 +13,16 @@ const emit = defineEmits<{
   'update:selectedFolders': [folders: BookmarkFolderReference[]]
 }>()
 
-function folderKey(folder: BookmarkFolderReference) {
+function folderKey(folder: BookmarkFolderReference): string {
   return JSON.stringify([folder.visibility, folder.tag])
 }
 
-function isSelected(folder: BookmarkFolderReference) {
+function isSelected(folder: BookmarkFolderReference): boolean {
   const key = folderKey(folder)
   return props.selectedFolders.some((selected) => folderKey(selected) === key)
 }
 
-function toggleFolder(folder: BookmarkFolder) {
+function toggleFolder(folder: BookmarkFolder): void {
   const key = folderKey(folder)
   const selected = props.selectedFolders.some((item) => folderKey(item) === key)
   let next = props.selectedFolders.filter((item) => folderKey(item) !== key)

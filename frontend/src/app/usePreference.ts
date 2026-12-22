@@ -9,7 +9,7 @@ import {
 
 const preferenceRefs = new Map<PreferenceKey, unknown>()
 
-function createPreferenceRef<Key extends PreferenceKey>(key: Key) {
+function createPreferenceRef<Key extends PreferenceKey>(key: Key): Ref<PreferenceValue<Key>> {
   let value = getPreference(key)
   return customRef<PreferenceValue<Key>>((track, trigger) => ({
     get() {

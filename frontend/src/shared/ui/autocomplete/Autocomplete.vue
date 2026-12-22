@@ -48,11 +48,11 @@ const activeId = computed(() => {
   return visible.value && index >= 0 ? `${listboxId}-${String(index)}` : undefined
 })
 
-function handleCompositionEnd(event: CompositionEvent) {
+function handleCompositionEnd(event: CompositionEvent): void {
   if (event.target instanceof HTMLInputElement) finishComposition(event.target.value)
 }
 
-function handleInteractOutside(event: FocusOutsideEvent | PointerDownOutsideEvent) {
+function handleInteractOutside(event: FocusOutsideEvent | PointerDownOutsideEvent): void {
   if (event.target instanceof Node && anchor.value?.contains(event.target)) event.preventDefault()
 }
 

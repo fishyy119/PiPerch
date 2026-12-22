@@ -2,13 +2,14 @@
 import { UserRound } from '@lucide/vue'
 import { ref } from 'vue'
 
-import type { DiscoveryItem, RecommendedUser } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import AuthorFollowButton from '@/shared/components/authors/AuthorFollowButton.vue'
-import AuthorIdButton from '@/shared/components/authors/AuthorIdButton.vue'
-import DiscoveryArtworkCard from '@/shared/components/discovery/DiscoveryArtworkCard.vue'
+import DiscoveryArtworkCard from '@/components/artworks/DiscoveryArtworkCard.vue'
+import AuthorFollowButton from '@/components/authors/AuthorFollowButton.vue'
+import AuthorIdButton from '@/components/authors/AuthorIdButton.vue'
+import { useDownloadSelection } from '@/features/downloads'
 import { Card } from '@ui/card'
 import { ManagedImage } from '@ui/image'
+
+import type { DiscoveryItem, RecommendedUser } from './feature'
 
 defineProps<{
   author: RecommendedUser
@@ -22,7 +23,7 @@ const emit = defineEmits<{
 const selection = useDownloadSelection()
 const avatarFailed = ref(false)
 
-function pixivUserUrl(userId: number) {
+function pixivUserUrl(userId: number): string {
   return `https://www.pixiv.net/users/${String(userId)}`
 }
 </script>

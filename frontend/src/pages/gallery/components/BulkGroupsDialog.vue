@@ -3,9 +3,9 @@ import { Plus } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
-import { createGroup as createArtworkGroup, listGroups } from '@/features/groups/groups-api'
-import { groupQueryKeys, invalidateArtworkGroupData } from '@/features/library/library-query-cache'
-import CreateGroupDialog from '@/shared/components/groups/CreateGroupDialog.vue'
+import CreateGroupDialog from '@/components/CreateGroupDialog.vue'
+import { createGroup as createArtworkGroup, listGroups } from '@/features/groups'
+import { groupQueryKeys, invalidateArtworkGroupData } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
@@ -42,13 +42,13 @@ const groupCards = computed(() =>
   }),
 )
 
-function setMembership(groupId: number, initialState: MembershipState, checked: boolean) {
+function setMembership(groupId: number, initialState: MembershipState, checked: boolean): void {
   if (props.busy) return
   if (checked === initialState) changes.value.delete(groupId)
   else changes.value.set(groupId, checked)
 }
 
-function save() {
+function save(): void {
   const addGroupIds: number[] = []
   const removeGroupIds: number[] = []
   for (const [groupId, checked] of changes.value) {
@@ -58,7 +58,7 @@ function save() {
   emit('save', addGroupIds, removeGroupIds)
 }
 
-async function createGroup(name: string) {
+async function createGroup(name: string): Promise<void> {
   creatingGroup.value = true
   try {
     const group = await createArtworkGroup(name)

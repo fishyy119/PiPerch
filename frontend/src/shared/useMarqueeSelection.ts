@@ -1,8 +1,6 @@
 import SelectionArea, { type SelectionEvent } from '@viselect/vanilla'
 import { onBeforeUnmount, type Ref, watch } from 'vue'
 
-import { mergeMarqueeSelection } from './marquee-selection'
-
 const SELECTABLE_SELECTOR = '[data-selection-id]'
 const REMOVING_CLASS = 'selection-area--removing'
 const IGNORED_START_SELECTOR = 'button, input, select, textarea, [data-selection-ignore]'
@@ -18,10 +16,30 @@ interface MarqueeSelectionOptions<Item> {
   canStart?: (event: MouseEvent) => boolean
 }
 
+export interface MarqueeSelection {
+  handleClick: (event: MouseEvent) => void
+  reset: () => void
+}
+
+function mergeMarqueeSelection<Item>(
+  initial: readonly Item[],
+  intersecting: readonly Item[],
+  getKey: (item: Item) => string,
+  removing: boolean,
+): Item[] {
+  const next = new Map(initial.map((item) => [getKey(item), item]))
+  for (const item of intersecting) {
+    const key = getKey(item)
+    if (removing) next.delete(key)
+    else next.set(key, item)
+  }
+  return [...next.values()]
+}
+
 export function useMarqueeSelection<Item>(
   root: Ref<HTMLElement | null>,
   options: MarqueeSelectionOptions<Item>,
-) {
+): MarqueeSelection {
   const scopeId = `marquee-${String(nextScopeId++)}`
   let selectionRoot: HTMLElement | null = null
   let selectionArea: SelectionArea | null = null
@@ -32,11 +50,11 @@ export function useMarqueeSelection<Item>(
   let suppressClick = false
   let suppressClickTimer: ReturnType<typeof setTimeout> | null = null
 
-  function isEnabled() {
+  function isEnabled(): boolean {
     return options.enabled?.() ?? true
   }
 
-  function applySelection() {
+  function applySelection(): void {
     if (!active) return
     // 普通框选追加，按住 Shift 时从初始选择中移除。
     options.setSelectedItems(
@@ -44,7 +62,7 @@ export function useMarqueeSelection<Item>(
     )
   }
 
-  function selectionItems(elements: Element[]) {
+  function selectionItems(elements: Element[]): Item[] {
     return elements.flatMap((element) => {
       if (!(element instanceof HTMLElement)) return []
       const item = options.resolveItem(element)
@@ -52,17 +70,17 @@ export function useMarqueeSelection<Item>(
     })
   }
 
-  function setRemoving(value: boolean) {
+  function setRemoving(value: boolean): void {
     removing = value
     selectionArea?.getSelectionArea().classList.toggle(REMOVING_CLASS, value)
     applySelection()
   }
 
-  function handleModifierChange(event: KeyboardEvent) {
+  function handleModifierChange(event: KeyboardEvent): void {
     if (event.key === 'Shift') setRemoving(event.type === 'keydown')
   }
 
-  function stopInteraction() {
+  function stopInteraction(): void {
     window.removeEventListener('keydown', handleModifierChange)
     window.removeEventListener('keyup', handleModifierChange)
     active = false
@@ -71,7 +89,7 @@ export function useMarqueeSelection<Item>(
     setRemoving(false)
   }
 
-  function clearClickSuppression() {
+  function clearClickSuppression(): void {
     suppressClick = false
     if (suppressClickTimer !== null) {
       clearTimeout(suppressClickTimer)
@@ -79,20 +97,20 @@ export function useMarqueeSelection<Item>(
     }
   }
 
-  function armClickSuppression() {
+  function armClickSuppression(): void {
     clearClickSuppression()
     suppressClick = true
     suppressClickTimer = setTimeout(clearClickSuppression, 0)
   }
 
-  function handleClick(event: MouseEvent) {
+  function handleClick(event: MouseEvent): void {
     if (!suppressClick) return
     event.preventDefault()
     event.stopPropagation()
     clearClickSuppression()
   }
 
-  function handleBeforeStart({ event, selection: area }: SelectionEvent) {
+  function handleBeforeStart({ event, selection: area }: SelectionEvent): false | undefined {
     const target = event?.target
     if (
       !isEnabled() ||
@@ -107,7 +125,7 @@ export function useMarqueeSelection<Item>(
     area.clearSelection(true, true)
   }
 
-  function handleStart({ event }: SelectionEvent) {
+  function handleStart({ event }: SelectionEvent): void {
     initialItems = [...options.selectedItems()]
     intersectingItems = []
     active = true
@@ -116,13 +134,13 @@ export function useMarqueeSelection<Item>(
     window.addEventListener('keyup', handleModifierChange)
   }
 
-  function handleMove({ store }: SelectionEvent) {
+  function handleMove({ store }: SelectionEvent): void {
     if (!active) return
     intersectingItems = selectionItems(store.selected)
     applySelection()
   }
 
-  function handleStop({ store }: SelectionEvent) {
+  function handleStop({ store }: SelectionEvent): void {
     if (!active) return
     intersectingItems = selectionItems(store.selected)
     applySelection()
@@ -130,7 +148,7 @@ export function useMarqueeSelection<Item>(
     stopInteraction()
   }
 
-  function destroySelectionArea() {
+  function destroySelectionArea(): void {
     stopInteraction()
     clearClickSuppression()
     selectionArea?.destroy()
@@ -141,7 +159,7 @@ export function useMarqueeSelection<Item>(
     selectionRoot = null
   }
 
-  function createSelectionArea(element: HTMLElement) {
+  function createSelectionArea(element: HTMLElement): void {
     destroySelectionArea()
     selectionRoot = element
     element.dataset.marqueeSelectionScope = scopeId
@@ -171,7 +189,7 @@ export function useMarqueeSelection<Item>(
     if (!isEnabled()) selectionArea.disable()
   }
 
-  function reset() {
+  function reset(): void {
     selectionArea?.cancel()
     selectionArea?.clearSelection(true, true)
     stopInteraction()

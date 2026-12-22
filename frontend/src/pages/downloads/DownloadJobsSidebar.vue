@@ -3,23 +3,24 @@ import { ChevronDown, ChevronUp, Download, ImageOff, LoaderCircle, RefreshCw, X 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
-import {
-  cancelDownloadJob,
-  type DownloadJob,
-  getDownloadJob,
-  listDownloadJobs,
-  retryDownloadJob,
-} from '@/features/downloads/download-api'
-import { loadDownloadPreviews } from '@/features/downloads/download-preview'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadSubmissionStore } from '@/features/downloads/download-submission'
-import { useDownloadWorkspaceState } from '@/features/downloads/download-workspace'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
 import { Dialog } from '@ui/dialog'
 import { ManagedImage } from '@ui/image'
+
+import {
+  cancelDownloadJob,
+  type DownloadJob,
+  getDownloadJob,
+  listDownloadJobs,
+  loadDownloadPreviews,
+  retryDownloadJob,
+  useDownloadSelection,
+  useDownloadSubmissionStore,
+  useDownloadWorkspaceState,
+} from './feature'
 
 const { sourceLabel } = useDownloadWorkspaceState()
 const queryClient = useQueryClient()
@@ -139,7 +140,7 @@ const actionMutation = useMutation({
   onSuccess: async () => queryClient.invalidateQueries({ queryKey: ['download-jobs'] }),
 })
 
-function stateLabel(state: string) {
+function stateLabel(state: string): string {
   const labels: Record<string, string> = {
     queued: '等待中',
     running: '下载中',
@@ -152,22 +153,22 @@ function stateLabel(state: string) {
   return labels[state] ?? state
 }
 
-function jobProgress(job: DownloadJob) {
+function jobProgress(job: DownloadJob): number {
   const total = Object.values(job.counts).reduce((sum, count) => sum + count, 0)
   const completed =
     job.counts.succeeded + job.counts.skipped + job.counts.failed + job.counts.cancelled
   return (completed / Math.max(1, total)) * 100
 }
 
-function completedCount(job: DownloadJob) {
+function completedCount(job: DownloadJob): number {
   return job.counts.succeeded + job.counts.skipped + job.counts.failed + job.counts.cancelled
 }
 
-function totalCount(job: DownloadJob) {
+function totalCount(job: DownloadJob): number {
   return Object.values(job.counts).reduce((sum, count) => sum + count, 0)
 }
 
-async function submitSelection() {
+async function submitSelection(): Promise<void> {
   notice.value = ''
   submissionError.value = ''
   try {

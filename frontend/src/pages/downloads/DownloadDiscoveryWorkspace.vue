@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { sourceOptions, useDownloadWorkspaceState } from '@/features/downloads/download-workspace'
 import { Tabs } from '@ui/tabs'
 
+import { sourceOptions, useDownloadWorkspaceState } from './feature'
 import ArtworkSourceTab from './sources/ArtworkSourceTab.vue'
 import BookmarkSourceTab from './sources/BookmarkSourceTab.vue'
 import FanboxSourceTab from './sources/FanboxSourceTab.vue'

@@ -60,7 +60,7 @@ function defaultValue<Key extends PreferenceKey>(key: Key): PreferenceValue<Key>
     ) as PreferenceValue<Key>
 }
 
-function storageKey(key: PreferenceKey) {
+function storageKey(key: PreferenceKey): string {
   return `${STORAGE_PREFIX}${key}`
 }
 
@@ -77,7 +77,10 @@ function parseStoredValue<Key extends PreferenceKey>(
   return stored as PreferenceValue<Key>
 }
 
-export function setPreference<Key extends PreferenceKey>(key: Key, value: PreferenceValue<Key>) {
+export function setPreference<Key extends PreferenceKey>(
+  key: Key,
+  value: PreferenceValue<Key>,
+): void {
   try {
     localStorage.setItem(storageKey(key), String(value))
   } catch {

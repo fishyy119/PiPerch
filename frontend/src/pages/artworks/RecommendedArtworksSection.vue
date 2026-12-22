@@ -4,11 +4,10 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import { listArtworkRecommendations } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadMarqueeSelection } from '@/features/downloads/useDownloadMarqueeSelection'
-import DiscoveryArtworkCard from '@/shared/components/discovery/DiscoveryArtworkCard.vue'
-import DownloadSelectionButton from '@/shared/components/downloads/DownloadSelectionButton.vue'
+import DiscoveryArtworkCard from '@/components/artworks/DiscoveryArtworkCard.vue'
+import DownloadSelectionButton from '@/components/DownloadSelectionButton.vue'
+import { listArtworkRecommendations } from '@/features/discover'
+import { useDownloadMarqueeSelection, useDownloadSelection } from '@/features/downloads'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
@@ -42,7 +41,7 @@ watch(
   { immediate: true },
 )
 
-async function refreshRecommendations() {
+async function refreshRecommendations(): Promise<void> {
   const result = await recommendationsQuery.refetch()
   if (result.error && recommendationsQuery.data.value !== undefined) {
     toast.error('刷新 Pixiv 推荐失败', { description: errorMessage(result.error) })

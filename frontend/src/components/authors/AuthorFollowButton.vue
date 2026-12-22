@@ -3,10 +3,9 @@ import { LoaderCircle, UserMinus, UserPlus } from '@lucide/vue'
 import { useMutation } from '@tanstack/vue-query'
 
 import { followUser, unfollowUser } from '@/features/authors/author-api'
+import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { toast } from '@ui/toast'
-
-import { errorMessage } from '../../errors'
 
 interface FollowChange {
   userId: number
@@ -46,7 +45,7 @@ const mutation = useMutation({
   },
 })
 
-function toggleFollow() {
+function toggleFollow(): void {
   if (props.followed === null) return
   mutation.mutate({ userId: props.userId, followed: !props.followed })
 }

@@ -7,19 +7,12 @@ import {
   applyFavoriteSyncPlan,
   createFavoriteSyncPlan,
   type FavoriteSyncPlan,
-} from '@/features/favorites/favorites-api'
-import {
-  type ArtworkGroup,
-  createGroup as createArtworkGroup,
-  deleteGroup,
-  listGroups,
-  updateGroup,
-} from '@/features/groups/groups-api'
+} from '@/features/favorites'
 import {
   groupQueryKeys,
   invalidateArtworkData,
   invalidateArtworkGroupData,
-} from '@/features/library/library-query-cache'
+} from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
@@ -28,6 +21,13 @@ import { ConfirmDialog } from '@ui/confirm-dialog'
 import { Dialog } from '@ui/dialog'
 import { toast } from '@ui/toast'
 
+import {
+  type ArtworkGroup,
+  createGroup as createArtworkGroup,
+  deleteGroup,
+  listGroups,
+  updateGroup,
+} from './feature'
 import GroupCard from './GroupCard.vue'
 import GroupEditorDialog from './GroupEditorDialog.vue'
 import GroupStatisticsCard from './GroupStatisticsCard.vue'
@@ -43,7 +43,7 @@ const favoriteSyncDialogOpen = ref(false)
 const checkingFavoriteSync = ref(false)
 const applyingFavoriteSync = ref(false)
 
-async function run(action: string, operation: () => Promise<unknown>) {
+async function run(action: string, operation: () => Promise<unknown>): Promise<boolean> {
   busy.value = true
   try {
     await operation()
@@ -58,16 +58,16 @@ async function run(action: string, operation: () => Promise<unknown>) {
   }
 }
 
-function openGroupEditor(group: ArtworkGroup | null = null) {
+function openGroupEditor(group: ArtworkGroup | null = null): void {
   editingGroup.value = group
   groupEditorOpen.value = true
 }
 
-function closeGroupEditor() {
+function closeGroupEditor(): void {
   if (!busy.value) groupEditorOpen.value = false
 }
 
-async function saveGroup(name: string, description: string | null) {
+async function saveGroup(name: string, description: string | null): Promise<void> {
   if (busy.value) return
 
   const group = editingGroup.value
@@ -88,13 +88,13 @@ async function saveGroup(name: string, description: string | null) {
   }
 }
 
-async function confirmDelete() {
+async function confirmDelete(): Promise<void> {
   if (deleting.value === null) return
   const groupId = deleting.value.groupId
   if (await run('删除', () => deleteGroup(groupId))) deleting.value = null
 }
 
-async function checkFavoriteSync() {
+async function checkFavoriteSync(): Promise<void> {
   if (checkingFavoriteSync.value) return
   checkingFavoriteSync.value = true
   try {
@@ -109,16 +109,16 @@ async function checkFavoriteSync() {
   }
 }
 
-function closeFavoriteSyncDialog() {
+function closeFavoriteSyncDialog(): void {
   if (applyingFavoriteSync.value) return
   favoriteSyncDialogOpen.value = false
 }
 
-function showFavoriteSyncDialog() {
+function showFavoriteSyncDialog(): void {
   if (favoriteSyncPlan.value !== null) favoriteSyncDialogOpen.value = true
 }
 
-async function applyFavoriteSync() {
+async function applyFavoriteSync(): Promise<void> {
   if (applyingFavoriteSync.value) return
   const plan = favoriteSyncPlan.value
   if (plan === null) return

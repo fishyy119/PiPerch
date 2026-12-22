@@ -23,7 +23,7 @@ import {
 } from 'reka-ui'
 import { computed, useTemplateRef, watch } from 'vue'
 
-import { type KeyboardShortcut, useKeyboardShortcuts } from '../../lib/useKeyboardShortcuts'
+import { type KeyboardShortcut, useKeyboardShortcuts } from '../../useKeyboardShortcuts'
 import { Button } from '../button'
 import { type ClassValue, cn } from '../cn'
 
@@ -58,35 +58,35 @@ const currentItem = computed(() => props.items[currentIndex.value])
 let wheelDelta = 0
 let wheelDirection = 0
 
-function openLightbox(key = activeKey.value ?? undefined) {
+function openLightbox(key = activeKey.value ?? undefined): void {
   const item = props.items.find((item) => item.key === key) ?? props.items[0]
   if (!item) return
   activeKey.value = item.key
   lightboxOpen.value = true
 }
 
-function closeLightbox() {
+function closeLightbox(): void {
   lightboxOpen.value = false
 }
 
-function resetWheelNavigation() {
+function resetWheelNavigation(): void {
   wheelDelta = 0
   wheelDirection = 0
 }
 
-function selectAdjacentItem(offset: -1 | 1) {
+function selectAdjacentItem(offset: -1 | 1): void {
   resetWheelNavigation()
   const next = props.items[currentIndex.value + offset]
   if (next) activeKey.value = next.key
 }
 
-function normalizedWheelDelta(event: WheelEvent) {
+function normalizedWheelDelta(event: WheelEvent): number {
   if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) return event.deltaY * 16
   if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) return event.deltaY * window.innerHeight
   return event.deltaY
 }
 
-function handleWheel(event: WheelEvent) {
+function handleWheel(event: WheelEvent): void {
   if (!isActive() || event.deltaY === 0 || event.ctrlKey) return
 
   event.preventDefault()

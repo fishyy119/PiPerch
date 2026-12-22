@@ -4,19 +4,20 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import { artworkMediaUrl } from '@/features/artworks/artwork'
-import type { ArtworkSummary } from '@/features/artworks/artworks-api'
-import { notifyFavoriteUpdate } from '@/features/favorites/favorite-feedback'
-import { replaceFavoriteState } from '@/features/favorites/favorites-api'
-import { useGalleryFilters } from '@/features/gallery/gallery-filter'
-import { galleryNavigationRouteState } from '@/features/gallery/gallery-navigation'
-import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
-import { invalidateArtworkData } from '@/features/library/library-query-cache'
-import ArtworkCard, { type ArtworkCardTarget } from '@/shared/components/artworks/ArtworkCard.vue'
-import LibraryArtworkContextMenu from '@/shared/components/artworks/LibraryArtworkContextMenu.vue'
+import ArtworkCard, { type ArtworkCardTarget } from '@/components/artworks/ArtworkCard.vue'
+import LibraryArtworkContextMenu from '@/components/artworks/LibraryArtworkContextMenu.vue'
+import { artworkMediaUrl, type ArtworkSummary } from '@/features/artworks'
+import { notifyFavoriteUpdate, replaceFavoriteState } from '@/features/favorites'
+import { invalidateArtworkData } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { cn } from '@ui/cn'
 import { toast } from '@ui/toast'
+
+import {
+  galleryNavigationRouteState,
+  useGalleryFilters,
+  useGallerySelectionStore,
+} from '../feature'
 
 const props = defineProps<{
   artwork: ArtworkSummary
@@ -51,11 +52,11 @@ const favoriteMutation = useMutation({
   },
 })
 
-function resolvePreviewUrl(pageIndex: number) {
+function resolvePreviewUrl(pageIndex: number): string {
   return artworkMediaUrl(props.artwork.localArtworkId, props.artwork.artworkType, pageIndex)
 }
 
-function handleCardClick(event: MouseEvent) {
+function handleCardClick(event: MouseEvent): void {
   if (!selection.enabled) return
   if (
     event.target instanceof Element &&
@@ -69,7 +70,7 @@ function handleCardClick(event: MouseEvent) {
   selection.toggleArtwork(props.artwork.localArtworkId)
 }
 
-function handleCardDragStart(event: DragEvent) {
+function handleCardDragStart(event: DragEvent): void {
   // 避免原生图片或链接拖拽吞掉批量选择的点击事件。
   if (selection.enabled) event.preventDefault()
 }

@@ -3,11 +3,11 @@ import { Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { errorMessage } from '@/shared/errors'
-import { useInputHistory } from '@/shared/lib/useInputHistory'
 import { Autocomplete } from '@ui/autocomplete'
 import { Button } from '@ui/button'
 
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useInputHistory } from '../feature'
 import { useDiscoveryPagination } from './useDiscoveryPagination'
 
 const keywordInput = ref('')
@@ -31,7 +31,7 @@ const emptyMessage = computed(() => {
   return '这一页没有找到匹配的作品。'
 })
 
-function search() {
+function search(): void {
   const keyword = keywordInput.value.trim()
   if (!keyword || mutation.isPending.value) return
   historyOpen.value = false

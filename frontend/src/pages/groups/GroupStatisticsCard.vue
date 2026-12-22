@@ -9,7 +9,13 @@ import VisTooltip from '@unovis/vue/components/tooltip'
 import VisBulletLegend from '@unovis/vue/html-components/bullet-legend'
 import { computed, reactive } from 'vue'
 
+import { statisticsQueryKeys } from '@/features/library'
+import { listGroupCombinations } from '@/features/statistics'
+import { Card } from '@ui/card'
+import { SingleChartContainer } from '@ui/chart'
+
 import {
+  type ArtworkGroup,
   defaultHiddenGroupIds,
   type GroupChartItem,
   groupChartItems,
@@ -17,12 +23,7 @@ import {
   type GroupChordLink,
   type GroupChordNode,
   groupPairs,
-} from '@/features/groups/group-chart'
-import type { ArtworkGroup } from '@/features/groups/groups-api'
-import { statisticsQueryKeys } from '@/features/library/library-query-cache'
-import { listGroupCombinations } from '@/features/statistics/statistics-api'
-import { Card } from '@ui/card'
-import { SingleChartContainer } from '@ui/chart'
+} from './feature'
 
 interface GroupLegendItem extends GroupChartItem {
   inactive: boolean
@@ -56,7 +57,7 @@ const visibleItems = computed(() => legendItems.value.filter((item) => !item.ina
 const pairs = computed(() => groupPairs(chartItems.value, combinations.data.value ?? []))
 const chordData = computed(() => groupChord(visibleItems.value, pairs.value))
 
-function toggleLegendItem(_item: BulletLegendItemInterface, index: number) {
+function toggleLegendItem(_item: BulletLegendItemInterface, index: number): void {
   const item = legendItems.value[index]
   if (!item) return
   if (item.inactive) hiddenIds.delete(item.id)

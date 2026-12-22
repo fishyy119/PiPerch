@@ -31,7 +31,7 @@ interface ShortcutRegistration {
 // 注册项共用一个全局监听，最后一个组件卸载时释放。
 const registrations = new Set<ShortcutRegistration>()
 
-function handleKeydown(event: KeyboardEvent) {
+function handleKeydown(event: KeyboardEvent): void {
   if (
     event.defaultPrevented ||
     event.isComposing ||
@@ -69,8 +69,8 @@ function handleKeydown(event: KeyboardEvent) {
 export function useKeyboardShortcuts(
   shortcuts: MaybeRefOrGetter<readonly KeyboardShortcut[]>,
   target?: MaybeRefOrGetter<HTMLElement | null>,
-) {
-  function isActive() {
+): () => boolean {
+  function isActive(): boolean {
     const element = target === undefined ? undefined : toValue(target)
     if (element !== undefined && (!element?.isConnected || element.closest(INACTIVE_SELECTOR))) {
       return false

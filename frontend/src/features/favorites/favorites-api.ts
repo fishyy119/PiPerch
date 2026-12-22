@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { api } from '@/shared/api/http'
+import { api } from '@/shared/http'
 
 const favoriteStateSchema = z
   .object({
@@ -28,8 +28,12 @@ const favoriteSyncResultSchema = z.object({
   added: z.number().int().nonnegative(),
   removed: z.number().int().nonnegative(),
 })
+export type FavoriteSyncResult = z.infer<typeof favoriteSyncResultSchema>
 
-export async function replaceFavoriteState(artworkId: number, isFavorite: boolean) {
+export async function replaceFavoriteState(
+  artworkId: number,
+  isFavorite: boolean,
+): Promise<FavoriteState> {
   return favoriteStateSchema.parse(
     await api.put<unknown>(`/api/artworks/${String(artworkId)}/favorite`, {
       isFavorite,
@@ -37,11 +41,11 @@ export async function replaceFavoriteState(artworkId: number, isFavorite: boolea
   )
 }
 
-export async function createFavoriteSyncPlan() {
+export async function createFavoriteSyncPlan(): Promise<FavoriteSyncPlan> {
   return favoriteSyncPlanSchema.parse(await api.post<unknown>('/api/favorite-sync-plans'))
 }
 
-export async function applyFavoriteSyncPlan(planId: string) {
+export async function applyFavoriteSyncPlan(planId: string): Promise<FavoriteSyncResult> {
   return favoriteSyncResultSchema.parse(
     await api.post<unknown>(`/api/favorite-sync-plans/${encodeURIComponent(planId)}/apply`),
   )

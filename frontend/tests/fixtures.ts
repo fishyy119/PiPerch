@@ -1,4 +1,4 @@
-import type { DiscoveryItem } from '@/features/discovery/discovery-api'
+import type { DiscoveryItem } from '@/features/discover/discover-api'
 
 type PixivItem = Extract<DiscoveryItem, { source: 'pixiv' }>
 type FanboxItem = Extract<DiscoveryItem, { source: 'fanbox' }>

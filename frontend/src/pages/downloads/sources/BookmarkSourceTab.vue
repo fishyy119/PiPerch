@@ -7,16 +7,15 @@ import {
   type BookmarkFolderReference,
   listBookmarkFolders,
   listSelectableBookmarkArtworkIds,
-} from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useBookmarkPreview } from '@/features/downloads/useBookmarkPreview'
-import { useLibraryMembershipStore } from '@/features/library/library-membership'
+} from '@/features/discover'
+import { useLibraryMembershipStore } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { cn } from '@ui/cn'
 
 import BookmarkFolderSelector from '../BookmarkFolderSelector.vue'
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useBookmarkPreview, useDownloadSelection } from '../feature'
 
 interface LoadedBookmarkSelection {
   key: string
@@ -33,11 +32,11 @@ const showFolders = ref(true)
 const selectionNotice = ref('')
 const loadedSelection = ref<LoadedBookmarkSelection | null>(null)
 
-function folderKey(folder: BookmarkFolderReference) {
+function folderKey(folder: BookmarkFolderReference): string {
   return JSON.stringify([folder.visibility, folder.tag])
 }
 
-function selectionKey(folders: readonly BookmarkFolderReference[]) {
+function selectionKey(folders: readonly BookmarkFolderReference[]): string {
   return JSON.stringify(folders.map((folder) => [folder.visibility, folder.tag]))
 }
 
@@ -114,11 +113,11 @@ const selectAllMutation = useMutation({
   },
 })
 
-function refreshFolders() {
+function refreshFolders(): void {
   void foldersQuery.refetch()
 }
 
-function confirmFolders() {
+function confirmFolders(): void {
   if (draftFolders.value.length === 0) return
   confirmedFolders.value = draftFolders.value.map(cloneFolder)
   showFolders.value = false
@@ -128,17 +127,17 @@ function confirmFolders() {
   bookmarkPageMutation.mutate(0)
 }
 
-function reopenFolders() {
+function reopenFolders(): void {
   draftFolders.value = confirmedFolders.value.map(cloneFolder)
   showFolders.value = true
 }
 
-function cancelFolderChange() {
+function cancelFolderChange(): void {
   draftFolders.value = confirmedFolders.value.map(cloneFolder)
   showFolders.value = false
 }
 
-function toggleAllWorks() {
+function toggleAllWorks(): void {
   if (confirmedFolders.value.length === 0) return
   const key = selectionKey(confirmedFolders.value)
   const loaded = loadedSelection.value

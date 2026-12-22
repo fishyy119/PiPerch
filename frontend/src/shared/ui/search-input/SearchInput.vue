@@ -17,7 +17,7 @@ const props = withDefaults(
 const model = defineModel<string>({ default: '' })
 const emit = defineEmits<{ clear: [] }>()
 
-function clear() {
+function clear(): void {
   model.value = ''
   emit('clear')
 }

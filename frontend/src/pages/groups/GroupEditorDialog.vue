@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import type { ArtworkGroup } from '@/features/groups/groups-api'
 import { Button } from '@ui/button'
 import { Dialog } from '@ui/dialog'
 import { Input } from '@ui/input'
 import { Textarea } from '@ui/textarea'
+
+import type { ArtworkGroup } from './feature'
 
 const MAX_GROUP_DESCRIPTION_LENGTH = 200
 
@@ -35,7 +36,7 @@ watch(
   { immediate: true },
 )
 
-function save() {
+function save(): void {
   const normalizedName = name.value.trim()
   if (props.busy || !normalizedName || descriptionTooLong.value) return
   emit('save', normalizedName, description.value.trim() || null)

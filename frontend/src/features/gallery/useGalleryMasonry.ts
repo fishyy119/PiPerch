@@ -1,7 +1,7 @@
 import type { VirtualItem, Virtualizer } from '@tanstack/vue-virtual'
 import { defaultRangeExtractor, useWindowVirtualizer } from '@tanstack/vue-virtual'
 import { useResizeObserver } from '@vueuse/core'
-import type { Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -18,13 +18,22 @@ interface MasonryAnchor {
   offset: number
 }
 
+interface GalleryMasonry {
+  visibleItems: ComputedRef<VirtualItem[]>
+  totalHeight: ComputedRef<number>
+  columnWidth: ComputedRef<number>
+  gap: number
+  scrollMargin: Ref<number>
+  focusedKey: Ref<string | null>
+}
+
 // 仅保存最近一次浏览位置，返回详情来源时仍以图片身份恢复，而非依赖旧列宽。
 let savedPosition: { stateKey: string; anchor: MasonryAnchor } | undefined
 
 export function useGalleryMasonry(
   root: Ref<HTMLElement | null>,
   items: Readonly<Ref<readonly GalleryMediaItem[]>>,
-) {
+): GalleryMasonry {
   // 在创建时捕获图库路由，卸载时当前路由可能已切换到详情页。
   const stateKey = useRoute().fullPath
   const imageWidth = usePreference('gallery.masonryImageWidth')
@@ -105,7 +114,7 @@ export function useGalleryMasonry(
   })
   const totalHeight = computed(() => virtualizer.value.getTotalSize())
 
-  async function restorePosition(position: MasonryAnchor) {
+  async function restorePosition(position: MasonryAnchor): Promise<void> {
     await nextTick()
     if (disposed) return
     const index = itemIndexes.value.get(position.key)
@@ -121,7 +130,7 @@ export function useGalleryMasonry(
     })
   }
 
-  function updateGeometry() {
+  function updateGeometry(): void {
     if (!root.value) return
     containerWidth.value = root.value.clientWidth
     scrollMargin.value = root.value.getBoundingClientRect().top + window.scrollY

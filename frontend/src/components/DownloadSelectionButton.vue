@@ -3,18 +3,17 @@ import { Download, LoaderCircle } from '@lucide/vue'
 
 import { useDownloadSelection } from '@/features/downloads/download-selection'
 import { useDownloadSubmissionStore } from '@/features/downloads/download-submission'
+import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { cn } from '@ui/cn'
 import { toast } from '@ui/toast'
-
-import { errorMessage } from '../../errors'
 
 const props = defineProps<{ sourceLabel: string }>()
 
 const selection = useDownloadSelection()
 const submission = useDownloadSubmissionStore()
 
-async function submitSelection() {
+async function submitSelection(): Promise<void> {
   try {
     const result = await submission.submit(props.sourceLabel)
     if (result.failedError !== null) {

@@ -10,11 +10,15 @@ const artworkTypeLabels: Record<ArtworkType, string> = {
   fanbox: 'FANBOX',
 }
 
-export function artworkTypeLabel(type: ArtworkType) {
+export function artworkTypeLabel(type: ArtworkType): string {
   return artworkTypeLabels[type]
 }
 
-export function artworkMediaUrl(artworkId: number, artworkType: ArtworkType, pageIndex: number) {
+export function artworkMediaUrl(
+  artworkId: number,
+  artworkType: ArtworkType,
+  pageIndex: number,
+): string {
   const base = `/api/artworks/${String(artworkId)}`
   return artworkType === 'ugoira' ? `${base}/ugoira` : `${base}/pages/${String(pageIndex)}`
 }

@@ -44,7 +44,7 @@ const values = computed<number[]>({
   },
 })
 
-function commitValue(nextValues: number[] | undefined) {
+function commitValue(nextValues: number[] | undefined): void {
   const nextValue = nextValues?.[0]
   if (nextValue === undefined) return
   if (modelModifiers.lazy) model.value = nextValue

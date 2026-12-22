@@ -3,20 +3,16 @@ import { Check, Search } from '@lucide/vue'
 import { queryOptions, useMutation, useQueries } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
-import { getUserProfile, userProfileKey } from '@/features/authors/author-api'
-import {
-  listSelectableUserArtworkIds,
-  searchFanboxAuthors,
-} from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspace'
-import { useLibraryMembershipStore } from '@/features/library/library-membership'
+import { getUserProfile, userProfileKey } from '@/features/authors'
+import { listSelectableUserArtworkIds, searchFanboxAuthors } from '@/features/discover'
+import { useLibraryMembershipStore } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 
 import AuthorSelector from '../AuthorSelector.vue'
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useDownloadSelection, useDownloadWorkspaceStore } from '../feature'
 import { useDiscoveryPagination } from './useDiscoveryPagination'
 
 const selection = useDownloadSelection()
@@ -94,12 +90,12 @@ const selectAllMutation = useMutation({
       : '该作者没有可选择的图片投稿。'
   },
 })
-function preview() {
+function preview(): void {
   showAuthors.value = false
   notice.value = ''
   loadPage(0)
 }
-function toggleAll() {
+function toggleAll(): void {
   if (authorId.value === null) return
   if (allSelected.value)
     selection.remove(selectableIds.value.map((remoteId) => ({ source: 'fanbox', remoteId })))

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { api } from '@/shared/api/http'
+import { api } from '@/shared/http'
 
 import { artworkGroupSchema } from '../groups/groups-api'
 import { artworkTypeSchema } from './artwork'
@@ -56,6 +56,7 @@ const artworkPageSchema = z.object({
   totalElements: z.number().int(),
   totalPages: z.number().int(),
 })
+export type ArtworkPage = z.infer<typeof artworkPageSchema>
 
 const namedCountSchema = z.object({
   itemId: z.number().int().positive(),
@@ -63,6 +64,8 @@ const namedCountSchema = z.object({
   count: z.number().int(),
   subtitle: z.string().nullable(),
 })
+export type NamedCount = z.infer<typeof namedCountSchema>
+
 const namedCountPageSchema = z.object({
   items: z.array(namedCountSchema),
   page: z.number().int(),
@@ -70,7 +73,7 @@ const namedCountPageSchema = z.object({
   totalElements: z.number().int(),
   totalPages: z.number().int(),
 })
-export type NamedCount = z.infer<typeof namedCountSchema>
+export type NamedCountPage = z.infer<typeof namedCountPageSchema>
 
 const artworkLinkSchema = z.object({
   source: artworkSourceSchema,
@@ -114,7 +117,7 @@ export interface ArtworkListFilters {
   randomSeed?: number
 }
 
-function artworkListQuery(filters: ArtworkListFilters) {
+function artworkListQuery(filters: ArtworkListFilters): URLSearchParams {
   const params = new URLSearchParams({
     page: String(filters.page),
     size: String(filters.size),
@@ -136,13 +139,16 @@ function artworkListQuery(filters: ArtworkListFilters) {
   return params
 }
 
-export async function listArtworks(filters: ArtworkListFilters) {
+export async function listArtworks(filters: ArtworkListFilters): Promise<ArtworkPage> {
   return artworkPageSchema.parse(
     await api.get<unknown>(`/api/artworks?${artworkListQuery(filters).toString()}`),
   )
 }
 
-export async function listArtworkImages(artworkIds: readonly number[], signal?: AbortSignal) {
+export async function listArtworkImages(
+  artworkIds: readonly number[],
+  signal?: AbortSignal,
+): Promise<ArtworkImage[]> {
   const params = new URLSearchParams()
   artworkIds.forEach((id) => params.append('artworkId', String(id)))
   return z
@@ -152,13 +158,16 @@ export async function listArtworkImages(artworkIds: readonly number[], signal?: 
     )
 }
 
-export async function listTags(search = '', includeIds: number[] = []) {
+export async function listTags(search = '', includeIds: number[] = []): Promise<Tag[]> {
   const params = new URLSearchParams({ search, limit: '100' })
   includeIds.forEach((id) => params.append('includeId', String(id)))
   return z.array(tagSchema).parse(await api.get<unknown>(`/api/tags?${params.toString()}`))
 }
 
-export async function listAuthors(search: string, includeIds: number[] = []) {
+export async function listAuthors(
+  search: string,
+  includeIds: number[] = [],
+): Promise<NamedCount[]> {
   const params = new URLSearchParams({ search, limit: '100' })
   includeIds.forEach((id) => params.append('includeId', String(id)))
   return z
@@ -166,12 +175,12 @@ export async function listAuthors(search: string, includeIds: number[] = []) {
     .parse(await api.get<unknown>(`/api/authors?${params.toString()}`))
 }
 
-export async function listSeries(page: number, search: string) {
+export async function listSeries(page: number, search: string): Promise<NamedCountPage> {
   const params = new URLSearchParams({ page: String(page), search })
   return namedCountPageSchema.parse(await api.get<unknown>(`/api/series?${params.toString()}`))
 }
 
-export async function getArtwork(artworkId: number) {
+export async function getArtwork(artworkId: number): Promise<ArtworkDetail> {
   const artwork = artworkDetailSchema.parse(
     await api.get<unknown>(`/api/artworks/${String(artworkId)}`),
   )
@@ -183,7 +192,7 @@ export async function getArtwork(artworkId: number) {
 
 const randomArtworkSchema = z.object({ artworkId: z.number().int().positive().nullable() })
 
-export async function getRandomArtworkId(excludeArtworkId?: number) {
+export async function getRandomArtworkId(excludeArtworkId?: number): Promise<number | null> {
   const params = new URLSearchParams()
   if (excludeArtworkId !== undefined) params.set('excludeArtworkId', String(excludeArtworkId))
   const result = randomArtworkSchema.parse(
@@ -192,7 +201,10 @@ export async function getRandomArtworkId(excludeArtworkId?: number) {
   return result.artworkId
 }
 
-export async function listRelatedArtworks(artworkId: number, limit = 12) {
+export async function listRelatedArtworks(
+  artworkId: number,
+  limit = 12,
+): Promise<ArtworkSummary[]> {
   return z
     .array(artworkSummarySchema)
     .parse(
@@ -209,7 +221,7 @@ export type ArtworkDeleteResult = z.infer<typeof artworkDeleteResultSchema>
 export type DeleteArtworksRequest =
   { mode: 'single'; localArtworkId: number } | { mode: 'bulk'; localArtworkIds: number[] }
 
-export async function deleteArtworks(request: DeleteArtworksRequest) {
+export async function deleteArtworks(request: DeleteArtworksRequest): Promise<ArtworkDeleteResult> {
   const response =
     request.mode === 'single'
       ? await api.delete<unknown>(`/api/artworks/${String(request.localArtworkId)}`)

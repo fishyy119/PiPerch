@@ -18,11 +18,11 @@ export const libraryArtworkReferenceSchema = z.object({
 })
 export type LibraryArtworkReference = z.infer<typeof libraryArtworkReferenceSchema>
 
-export function artworkReferenceKey(source: ArtworkSource, remoteId: number) {
+export function artworkReferenceKey(source: ArtworkSource, remoteId: number): string {
   return `${source}:${String(remoteId)}`
 }
 
-export function artworkOriginalUrl(artwork: DownloadReference) {
+export function artworkOriginalUrl(artwork: DownloadReference): string {
   return artwork.source === 'fanbox'
     ? `https://pawchive.pw/fanbox/user/${String(artwork.authorId)}/post/${String(artwork.remoteId)}`
     : `https://www.pixiv.net/artworks/${String(artwork.remoteId)}`

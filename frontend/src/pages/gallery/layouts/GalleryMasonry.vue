@@ -3,15 +3,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { artworkMediaUrl } from '@/features/artworks/artwork'
-import { type ArtworkSummary, listArtworkImages } from '@/features/artworks/artworks-api'
-import { galleryMediaItems } from '@/features/gallery/gallery-media'
-import { galleryNavigationRouteState } from '@/features/gallery/gallery-navigation'
-import { useGalleryMasonry } from '@/features/gallery/useGalleryMasonry'
-import { artworkQueryKeys } from '@/features/library/library-query-cache'
+import { artworkMediaUrl, type ArtworkSummary, listArtworkImages } from '@/features/artworks'
+import { artworkQueryKeys } from '@/features/library'
 import { type LightboxAction, LightboxGallery, type LightboxItem } from '@ui/lightbox-gallery'
 
 import GalleryMasonryImage from '../components/GalleryMasonryImage.vue'
+import { galleryMediaItems, galleryNavigationRouteState, useGalleryMasonry } from '../feature'
 
 const props = defineProps<{
   artworks: readonly ArtworkSummary[]
@@ -46,7 +43,7 @@ const renderedItems = computed(() =>
   }),
 )
 
-function handleFocusOut(event: FocusEvent) {
+function handleFocusOut(event: FocusEvent): void {
   if (
     event.currentTarget instanceof HTMLElement &&
     event.relatedTarget instanceof Node &&
@@ -56,7 +53,7 @@ function handleFocusOut(event: FocusEvent) {
   focusedKey.value = null
 }
 
-function openArtworkDetail({ key }: LightboxItem) {
+function openArtworkDetail({ key }: LightboxItem): void {
   const item = items.value.find((item) => item.key === key)
   if (!item) return
   void router

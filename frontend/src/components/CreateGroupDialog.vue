@@ -27,7 +27,7 @@ watch(
   },
 )
 
-function save() {
+function save(): void {
   const normalized = name.value.trim()
   if (normalized) emit('save', normalized)
 }

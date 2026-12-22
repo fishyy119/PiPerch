@@ -4,15 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import {
-  listRecommendations,
-  listRecommendedUsers,
-  type RecommendedUser,
-} from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadMarqueeSelection } from '@/features/downloads/useDownloadMarqueeSelection'
-import DiscoveryArtworkCard from '@/shared/components/discovery/DiscoveryArtworkCard.vue'
-import DownloadSelectionButton from '@/shared/components/downloads/DownloadSelectionButton.vue'
+import DiscoveryArtworkCard from '@/components/artworks/DiscoveryArtworkCard.vue'
+import DownloadSelectionButton from '@/components/DownloadSelectionButton.vue'
+import { useDownloadMarqueeSelection, useDownloadSelection } from '@/features/downloads'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
@@ -24,6 +18,7 @@ import { Tabs } from '@ui/tabs'
 import { toast } from '@ui/toast'
 
 import DiscoverAuthorCard from './DiscoverAuthorCard.vue'
+import { listRecommendations, listRecommendedUsers, type RecommendedUser } from './feature'
 
 type DiscoveryView = 'artworks' | 'authors'
 
@@ -88,33 +83,33 @@ const isRefreshing = computed(() =>
     : recommendedUsersQuery.isFetching.value,
 )
 
-async function refreshRecommendations() {
+async function refreshRecommendations(): Promise<void> {
   const result = await recommendationsQuery.refetch()
   if (result.error && recommendationsQuery.data.value !== undefined) {
     toast.error('刷新发现作品失败', { description: errorMessage(result.error) })
   }
 }
 
-async function refreshRecommendedUsers() {
+async function refreshRecommendedUsers(): Promise<void> {
   const result = await recommendedUsersQuery.refetch()
   if (result.error && recommendedUsersQuery.data.value !== undefined) {
     toast.error('刷新发现作者失败', { description: errorMessage(result.error) })
   }
 }
 
-function refreshCurrentView() {
+function refreshCurrentView(): void {
   if (activeView.value === 'artworks') void refreshRecommendations()
   else void refreshRecommendedUsers()
 }
 
-function setAuthorColumns(value: string) {
+function setAuthorColumns(value: string): void {
   const parsed = Number(value)
   const selected = DISCOVERY_AUTHOR_COLUMN_OPTIONS.find((columns) => columns === parsed)
   if (selected === undefined) return
   authorColumns.value = selected
 }
 
-function updateAuthorFollowState(userId: number, followed: boolean) {
+function updateAuthorFollowState(userId: number, followed: boolean): void {
   queryClient.setQueryData<RecommendedUser[]>(recommendedUsersKey, (authors) =>
     authors?.map((author) =>
       author.userId === userId ? { ...author, isFollowed: followed } : author,

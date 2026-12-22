@@ -14,13 +14,13 @@ const pendingCrops = new Map<string, Promise<SmartCropPosition>>()
 const cropQueue: CropJob[] = []
 let cropJobScheduled = false
 
-function percentagePosition(offset: number, imageSize: number, cropSize: number) {
+function percentagePosition(offset: number, imageSize: number, cropSize: number): number {
   const availableOffset = imageSize - cropSize
   if (availableOffset <= 0) return 50
   return Math.min(100, Math.max(0, (offset / availableOffset) * 100))
 }
 
-function runNextCropJob() {
+function runNextCropJob(): void {
   cropJobScheduled = false
   const job = cropQueue.shift()
   if (job === undefined) return
@@ -28,7 +28,7 @@ function runNextCropJob() {
   void job.run().finally(scheduleNextCropJob)
 }
 
-function scheduleNextCropJob() {
+function scheduleNextCropJob(): void {
   if (cropJobScheduled || cropQueue.length === 0) return
   cropJobScheduled = true
 
@@ -39,7 +39,7 @@ function scheduleNextCropJob() {
   window.setTimeout(runNextCropJob, 0)
 }
 
-function enqueueCrop(run: () => Promise<SmartCropPosition>) {
+function enqueueCrop(run: () => Promise<SmartCropPosition>): Promise<SmartCropPosition> {
   return new Promise<SmartCropPosition>((resolve, reject) => {
     cropQueue.push({
       run: async () => {
@@ -54,7 +54,12 @@ function enqueueCrop(run: () => Promise<SmartCropPosition>) {
   })
 }
 
-function cropCacheKey(image: HTMLImageElement, src: string, cropWidth: number, cropHeight: number) {
+function cropCacheKey(
+  image: HTMLImageElement,
+  src: string,
+  cropWidth: number,
+  cropHeight: number,
+): string {
   return [
     src,
     `${String(image.naturalWidth)}x${String(image.naturalHeight)}`,
@@ -67,7 +72,7 @@ export function analyzeSmartCrop(
   src: string,
   cropWidth: number,
   cropHeight: number,
-) {
+): Promise<SmartCropPosition> {
   const cacheKey = cropCacheKey(image, src, cropWidth, cropHeight)
   const cached = cropCache.get(cacheKey)
   if (cached !== undefined) return Promise.resolve(cached)

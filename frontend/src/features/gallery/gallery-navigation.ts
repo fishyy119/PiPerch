@@ -1,10 +1,14 @@
+import type { HistoryState } from 'vue-router'
+
 const GALLERY_NAVIGATION_STATE_KEY = 'piperchGalleryNavigation'
 
-export interface GalleryNavigationState {
+export interface GalleryNavigationState extends HistoryState {
   localArtworkIds: number[]
 }
 
-export function galleryNavigationRouteState(localArtworkIds: readonly number[]) {
+export function galleryNavigationRouteState(
+  localArtworkIds: readonly number[],
+): Record<typeof GALLERY_NAVIGATION_STATE_KEY, GalleryNavigationState> {
   return {
     [GALLERY_NAVIGATION_STATE_KEY]: {
       localArtworkIds: [...localArtworkIds],

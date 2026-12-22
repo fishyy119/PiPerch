@@ -7,31 +7,31 @@ export const useGallerySelectionStore = defineStore('gallery-selection', () => {
   const selectedIds = computed(() => [...ids.value])
   const selectedCount = computed(() => ids.value.size)
 
-  function isSelected(localArtworkId: number) {
+  function isSelected(localArtworkId: number): boolean {
     return ids.value.has(localArtworkId)
   }
 
-  function toggleArtwork(localArtworkId: number) {
+  function toggleArtwork(localArtworkId: number): void {
     const next = new Set(ids.value)
     if (next.has(localArtworkId)) next.delete(localArtworkId)
     else next.add(localArtworkId)
     ids.value = next
   }
 
-  function clear() {
+  function clear(): void {
     ids.value = new Set()
   }
 
-  function setSelected(localArtworkIds: readonly number[]) {
+  function setSelected(localArtworkIds: readonly number[]): void {
     ids.value = new Set(localArtworkIds)
   }
 
-  function toggleMode() {
+  function toggleMode(): void {
     enabled.value = !enabled.value
     if (!enabled.value) clear()
   }
 
-  function toggleVisible(localArtworkIds: readonly number[]) {
+  function toggleVisible(localArtworkIds: readonly number[]): void {
     const allSelected =
       localArtworkIds.length > 0 &&
       localArtworkIds.every((localArtworkId) => ids.value.has(localArtworkId))
@@ -43,7 +43,7 @@ export const useGallerySelectionStore = defineStore('gallery-selection', () => {
     ids.value = next
   }
 
-  function reset() {
+  function reset(): void {
     enabled.value = false
     clear()
   }

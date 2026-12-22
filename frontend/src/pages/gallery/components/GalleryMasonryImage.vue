@@ -2,10 +2,11 @@
 import { ImageOff } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-import { artworkMediaUrl } from '@/features/artworks/artwork'
-import type { GalleryMediaItem } from '@/features/gallery/gallery-media'
+import { artworkMediaUrl } from '@/features/artworks'
 import { Button } from '@ui/button'
 import { ManagedImage } from '@ui/image'
+
+import type { GalleryMediaItem } from '../feature'
 
 const props = defineProps<{
   item: GalleryMediaItem

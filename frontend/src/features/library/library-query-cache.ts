@@ -28,25 +28,28 @@ export function updateArtworkDetail(
   queryClient: QueryClient,
   artworkId: number,
   update: (artwork: ArtworkDetail) => ArtworkDetail,
-) {
+): void {
   queryClient.setQueryData<ArtworkDetail>(artworkQueryKeys.detail(artworkId), (artwork) =>
     artwork ? update(artwork) : artwork,
   )
 }
 
-export function removeArtworkData(queryClient: QueryClient, artworkId: number) {
+export function removeArtworkData(queryClient: QueryClient, artworkId: number): void {
   queryClient.removeQueries({ queryKey: artworkQueryKeys.detail(artworkId), exact: true })
   queryClient.removeQueries({ queryKey: artworkQueryKeys.relatedByArtwork(artworkId) })
 }
 
-export async function invalidateArtworkData(queryClient: QueryClient) {
+export async function invalidateArtworkData(queryClient: QueryClient): Promise<void> {
   await queryClient.invalidateQueries({
     queryKey: artworkQueryKeys.all,
     predicate: ({ queryKey }) => queryKey[1] !== 'images',
   })
 }
 
-export function invalidateArtworkImages(queryClient: QueryClient, artworkIds: readonly number[]) {
+export function invalidateArtworkImages(
+  queryClient: QueryClient,
+  artworkIds: readonly number[],
+): Promise<void> {
   const changedIds = new Set(artworkIds)
   return queryClient.invalidateQueries({
     queryKey: ['artworks', 'images'],
@@ -56,13 +59,13 @@ export function invalidateArtworkImages(queryClient: QueryClient, artworkIds: re
   })
 }
 
-export async function invalidateGroupQueries(queryClient: QueryClient) {
+export async function invalidateGroupQueries(queryClient: QueryClient): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: groupQueryKeys.all }),
     queryClient.invalidateQueries({ queryKey: statisticsQueryKeys.groupCombinations() }),
   ])
 }
 
-export async function invalidateArtworkGroupData(queryClient: QueryClient) {
+export async function invalidateArtworkGroupData(queryClient: QueryClient): Promise<void> {
   await Promise.all([invalidateArtworkData(queryClient), invalidateGroupQueries(queryClient)])
 }

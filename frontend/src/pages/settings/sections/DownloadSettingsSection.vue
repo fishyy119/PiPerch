@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Download } from '@lucide/vue'
 
-import { useSettingField } from '@/features/settings/useSettingField'
 import { Input } from '@ui/input'
 import { NumberInput } from '@ui/number-input'
 import { Slider } from '@ui/slider'
 
+import { useSettingField } from '../feature'
 import SettingItem from '../SettingItem.vue'
 import SettingsSection from '../SettingsSection.vue'
 
@@ -23,7 +23,7 @@ const downloadConcurrencyField = useSettingField('downloadConcurrency', {
 })
 const downloadConcurrency = downloadConcurrencyField.value
 
-function commitDownloadConcurrency(value: number) {
+function commitDownloadConcurrency(value: number): void {
   downloadConcurrency.value = value
   downloadConcurrencyField.save()
 }

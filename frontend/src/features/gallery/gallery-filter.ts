@@ -29,7 +29,7 @@ const galleryFilterContextKey: InjectionKey<GalleryFilterContext> = Symbol('gall
 
 export const GALLERY_RANDOM_SEED_MODULUS = 2_147_483_647
 
-export function provideGalleryFilters(filters: Ref<GalleryFilterValues>) {
+export function provideGalleryFilters(filters: Ref<GalleryFilterValues>): void {
   provide(galleryFilterContextKey, {
     filters,
     update(update) {
@@ -38,7 +38,7 @@ export function provideGalleryFilters(filters: Ref<GalleryFilterValues>) {
   })
 }
 
-export function useGalleryFilters() {
+export function useGalleryFilters(): GalleryFilterContext {
   const context = inject(galleryFilterContextKey)
   if (context === undefined) throw new Error('Gallery filter context is not available')
   return context

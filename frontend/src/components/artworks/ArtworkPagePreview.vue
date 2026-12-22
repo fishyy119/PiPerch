@@ -60,7 +60,7 @@ watch(previewOpen, (open) => {
 
 useEventListener(() => (previewOpen.value ? window : undefined), 'resize', updatePreviewGeometry)
 
-function updatePreviewGeometry() {
+function updatePreviewGeometry(): void {
   if (!previewOpen.value || !previewTrigger.value) return
 
   const viewport = document.documentElement
@@ -90,7 +90,7 @@ function updatePreviewGeometry() {
   previewSide.value = candidates.find(({ width }) => width >= bestWidth)?.side ?? 'right'
 }
 
-function applyPreviewUrl(url: string | null) {
+function applyPreviewUrl(url: string | null): void {
   if (previewUrl.value !== url) {
     previewImageLoaded.value = false
     previewImageFailed.value = false
@@ -98,7 +98,7 @@ function applyPreviewUrl(url: string | null) {
   previewUrl.value = url
 }
 
-function handlePreviewImageLoad(event: Event) {
+function handlePreviewImageLoad(event: Event): void {
   const image = event.currentTarget
   if (!(image instanceof HTMLImageElement)) return
 
@@ -107,7 +107,7 @@ function handlePreviewImageLoad(event: Event) {
   previewImageLoaded.value = true
 }
 
-async function showPreview(page: number) {
+async function showPreview(page: number): Promise<void> {
   const alreadyLoading = previewLoading.value && previewPage.value === page
   previewPage.value = page
   previewOpen.value = true
@@ -136,7 +136,7 @@ async function showPreview(page: number) {
   }
 }
 
-function showPreviewFromPoint(page: number) {
+function showPreviewFromPoint(page: number): void {
   previewPointActivated = true
   void showPreview(page)
   void nextTick(() => {
@@ -144,7 +144,7 @@ function showPreviewFromPoint(page: number) {
   })
 }
 
-function hidePreviewOnFocusOut(event: FocusEvent) {
+function hidePreviewOnFocusOut(event: FocusEvent): void {
   const container = event.currentTarget
   const nextTarget = event.relatedTarget
   if (!(container instanceof HTMLElement)) return

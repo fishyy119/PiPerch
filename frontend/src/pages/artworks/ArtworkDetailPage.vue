@@ -3,19 +3,18 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { type ArtworkDetail, getArtwork } from '@/features/artworks/artworks-api'
-import { useRandomArtwork } from '@/features/artworks/useRandomArtwork'
 import {
   galleryNavigationRouteState,
   type GalleryNavigationState,
   parseGalleryNavigationState,
-} from '@/features/gallery/gallery-navigation'
-import { artworkQueryKeys } from '@/features/library/library-query-cache'
-import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/lib/useKeyboardShortcuts'
+} from '@/features/gallery'
+import { artworkQueryKeys } from '@/features/library'
+import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/useKeyboardShortcuts'
 
 import ArtworkDescriptionSection from './ArtworkDescriptionSection.vue'
 import ArtworkInfoSidebar from './ArtworkInfoSidebar.vue'
 import ArtworkMediaSection from './ArtworkMediaSection.vue'
+import { type ArtworkDetail, getArtwork, useRandomArtwork } from './feature'
 import RecommendedArtworksSection from './RecommendedArtworksSection.vue'
 import RelatedArtworksSection from './RelatedArtworksSection.vue'
 
@@ -63,7 +62,7 @@ watch(localArtworkId, (currentArtworkId) => {
     : null
 })
 
-function selectAdjacentArtwork(offset: -1 | 1) {
+function selectAdjacentArtwork(offset: -1 | 1): void {
   const navigation = galleryNavigation.value
   if (navigation === null) return
 

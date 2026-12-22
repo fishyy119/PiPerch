@@ -2,12 +2,11 @@
 import { ArrowDown, ArrowUp } from '@lucide/vue'
 import { computed, watch } from 'vue'
 
-import { GALLERY_RANDOM_SEED_MODULUS, useGalleryFilters } from '@/features/gallery/gallery-filter'
-import { useGalleryFilterOptions } from '@/features/gallery/useGalleryFilterOptions'
 import { Button } from '@ui/button'
 import { Dialog } from '@ui/dialog'
 import { SearchInput } from '@ui/search-input'
 
+import { GALLERY_RANDOM_SEED_MODULUS, useGalleryFilterOptions, useGalleryFilters } from '../feature'
 import CollapsibleFilterOptions from './CollapsibleFilterOptions.vue'
 import FilterMatchToggle from './FilterMatchToggle.vue'
 import FilterOptionButton from './FilterOptionButton.vue'
@@ -40,7 +39,7 @@ const visibleGroups = computed(() => {
   return activeFirst(groups.value, (group) => selectedIds.has(group.groupId))
 })
 
-function activeFirst<T>(items: T[], isActive: (item: T) => boolean) {
+function activeFirst<T>(items: T[], isActive: (item: T) => boolean): T[] {
   return [...items].sort((left, right) => Number(isActive(right)) - Number(isActive(left)))
 }
 
@@ -54,21 +53,21 @@ watch([groups, groupsReady], ([availableGroups, ready]) => {
   }
 })
 
-function toggleTag(tagId: number) {
+function toggleTag(tagId: number): void {
   const selectedTagIds = filters.value.selectedTagIds.includes(tagId)
     ? filters.value.selectedTagIds.filter((id) => id !== tagId)
     : [...filters.value.selectedTagIds, tagId]
   updateFilters({ selectedTagIds })
 }
 
-function toggleGroup(groupId: number) {
+function toggleGroup(groupId: number): void {
   const selectedGroupIds = filters.value.selectedGroupIds.includes(groupId)
     ? filters.value.selectedGroupIds.filter((id) => id !== groupId)
     : [...filters.value.selectedGroupIds, groupId]
   updateFilters({ selectedGroupIds })
 }
 
-function updateSort(sort: string, order: string) {
+function updateSort(sort: string, order: string): void {
   if (sort !== 'random') {
     updateFilters({ sort, order })
     return

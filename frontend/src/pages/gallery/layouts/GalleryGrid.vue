@@ -2,12 +2,12 @@
 import { computed, ref, watch } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import type { ArtworkSummary } from '@/features/artworks/artworks-api'
-import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
-import { useMarqueeSelection } from '@/shared/lib/useMarqueeSelection'
+import type { ArtworkSummary } from '@/features/artworks'
+import { useMarqueeSelection } from '@/shared/useMarqueeSelection'
 import { cn } from '@ui/cn'
 
 import LibraryArtworkCard from '../components/LibraryArtworkCard.vue'
+import { useGallerySelectionStore } from '../feature'
 
 const props = defineProps<{
   artworks: readonly ArtworkSummary[]

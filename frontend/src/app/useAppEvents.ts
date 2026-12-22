@@ -13,16 +13,16 @@ const libraryChangeSchema = z.object({
   references: z.array(libraryArtworkReferenceSchema),
 })
 
-export function useAppEvents() {
+export function useAppEvents(): void {
   const library = useLibraryMembershipStore()
   const queryClient = useQueryClient()
   let events: EventSource | undefined
 
-  function refreshJobs() {
+  function refreshJobs(): void {
     void queryClient.invalidateQueries({ queryKey: ['download-jobs'] })
   }
 
-  function handleLibraryChange(event: Event, inLibrary: boolean) {
+  function handleLibraryChange(event: Event, inLibrary: boolean): void {
     try {
       if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return
       const { references } = libraryChangeSchema.parse(JSON.parse(event.data) as unknown)

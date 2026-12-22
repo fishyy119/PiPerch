@@ -25,7 +25,7 @@ const pageSizeOptions = [24, 48, 96].map((size) => ({
   value: String(size),
   label: `${String(size)} 项`,
 }))
-function setPageSize(value: string) {
+function setPageSize(value: string): void {
   const selected = pageSizeOptions.find((option) => option.value === value)
   if (selected !== undefined) pageSize.value = Number(selected.value)
 }

@@ -1,4 +1,4 @@
-import { computed, nextTick, type Ref, ref, watch } from 'vue'
+import { computed, type ComputedRef, nextTick, type Ref, ref, watch } from 'vue'
 
 interface AutocompleteStateOptions {
   model: Ref<string>
@@ -7,7 +7,25 @@ interface AutocompleteStateOptions {
   disabled: () => boolean
 }
 
-export function useAutocomplete({ model, open, options, disabled }: AutocompleteStateOptions) {
+interface AutocompleteState {
+  inputValue: Ref<string>
+  filteredOptions: ComputedRef<string[]>
+  highlightedValue: Ref<string | undefined>
+  visible: ComputedRef<boolean>
+  setOpen: (value: boolean) => void
+  updateInput: (value: string | number) => void
+  startComposition: () => void
+  finishComposition: (value: string) => void
+  select: (value: string) => boolean
+  handleKeydown: (event: KeyboardEvent) => void
+}
+
+export function useAutocomplete({
+  model,
+  open,
+  options,
+  disabled,
+}: AutocompleteStateOptions): AutocompleteState {
   const inputValue = ref(model.value)
   const query = ref(model.value)
   const isComposing = ref(false)
@@ -39,11 +57,11 @@ export function useAutocomplete({ model, open, options, disabled }: Autocomplete
     if (isDisabled) open.value = false
   })
 
-  function setOpen(value: boolean) {
+  function setOpen(value: boolean): void {
     open.value = value && !disabled()
   }
 
-  function updateInput(value: string | number) {
+  function updateInput(value: string | number): void {
     inputValue.value = String(value)
     if (isComposing.value) return
     query.value = inputValue.value
@@ -51,11 +69,11 @@ export function useAutocomplete({ model, open, options, disabled }: Autocomplete
     setOpen(true)
   }
 
-  function startComposition() {
+  function startComposition(): void {
     isComposing.value = true
   }
 
-  function finishComposition(value: string) {
+  function finishComposition(value: string): void {
     // 组合输入结束的同一轮事件中，回车仍交由输入法处理。
     void nextTick(() => {
       isComposing.value = false
@@ -63,7 +81,7 @@ export function useAutocomplete({ model, open, options, disabled }: Autocomplete
     })
   }
 
-  function select(value: string) {
+  function select(value: string): boolean {
     if (isComposing.value || !visible.value || !filteredOptions.value.includes(value)) return false
     setOpen(false)
     inputValue.value = value
@@ -72,7 +90,7 @@ export function useAutocomplete({ model, open, options, disabled }: Autocomplete
     return true
   }
 
-  function moveHighlight(direction: 1 | -1) {
+  function moveHighlight(direction: 1 | -1): void {
     const wasVisible = visible.value
     setOpen(true)
     const items = filteredOptions.value
@@ -86,7 +104,7 @@ export function useAutocomplete({ model, open, options, disabled }: Autocomplete
     highlightedValue.value = items[nextIndex]
   }
 
-  function handleKeydown(event: KeyboardEvent) {
+  function handleKeydown(event: KeyboardEvent): void {
     if (
       disabled() ||
       isComposing.value ||

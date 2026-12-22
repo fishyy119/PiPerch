@@ -2,12 +2,12 @@
 import { Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
-import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspace'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Textarea } from '@ui/textarea'
 
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useDownloadWorkspaceStore } from '../feature'
 import { useDiscoveryPagination } from './useDiscoveryPagination'
 
 const sourceInput = ref('')

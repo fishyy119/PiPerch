@@ -1,8 +1,13 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, type Ref, ref } from 'vue'
 
 import { type SettingsSectionId, settingsSections } from './settings-sections'
 
-export function useSettingsNavigation() {
+interface SettingsNavigation {
+  activeSection: Ref<SettingsSectionId>
+  scrollToSection: (sectionId: SettingsSectionId) => void
+}
+
+export function useSettingsNavigation(): SettingsNavigation {
   const activeSection = ref<SettingsSectionId>('settings-pixiv')
   let sectionObserver: IntersectionObserver | undefined
 
@@ -10,7 +15,7 @@ export function useSettingsNavigation() {
     return settingsSections.some((section) => section.id === value)
   }
 
-  function scrollToSection(sectionId: SettingsSectionId) {
+  function scrollToSection(sectionId: SettingsSectionId): void {
     activeSection.value = sectionId
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { writeToClipboard } from '../../lib/clipboard'
+import { writeToClipboard } from '@/shared/clipboard'
 
 const props = defineProps<{
   userId: number
 }>()
 
-function copyUserId() {
+function copyUserId(): void {
   void writeToClipboard(String(props.userId))
 }
 </script>

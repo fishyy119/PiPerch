@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { api } from '@/shared/api/http'
+import { api } from '@/shared/http'
 
 const groupCombinationSchema = z.object({
   groupIds: z.array(z.number().int().positive()).nonempty(),
@@ -8,7 +8,7 @@ const groupCombinationSchema = z.object({
 })
 export type GroupCombination = z.infer<typeof groupCombinationSchema>
 
-export async function listGroupCombinations() {
+export async function listGroupCombinations(): Promise<GroupCombination[]> {
   return z
     .array(groupCombinationSchema)
     .parse(await api.get<unknown>('/api/statistics/group-combinations'))

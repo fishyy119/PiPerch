@@ -15,7 +15,7 @@ const emit = defineEmits<{
   blur: [event: FocusEvent]
 }>()
 
-function updateValue(event: Event) {
+function updateValue(event: Event): void {
   const input = event.currentTarget
   if (!(input instanceof HTMLInputElement)) return
 

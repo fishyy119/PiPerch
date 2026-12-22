@@ -3,8 +3,9 @@ import DOMPurify from 'dompurify'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { ArtworkLink } from '@/features/artworks/artworks-api'
-import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspace'
+import { useDownloadWorkspaceStore } from '@/features/downloads'
+
+import type { ArtworkLink } from './feature'
 
 const props = defineProps<{
   html: string
@@ -46,7 +47,7 @@ const clean = computed(() => {
   return document.body.innerHTML
 })
 
-function navigateToArtwork(event: MouseEvent) {
+function navigateToArtwork(event: MouseEvent): void {
   if (event.defaultPrevented || event.button !== 0) return
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return // 对应打开新标签页等行为，自动由浏览器操作
   if (!(event.target instanceof Element)) return

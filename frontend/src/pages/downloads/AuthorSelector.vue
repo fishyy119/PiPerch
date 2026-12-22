@@ -2,7 +2,7 @@
 import { UserRound } from '@lucide/vue'
 import { ref } from 'vue'
 
-import type { AuthorSummary } from '@/features/authors/author-api'
+import type { AuthorSummary } from '@/features/authors'
 import { cn } from '@ui/cn'
 import { ManagedImage } from '@ui/image'
 
@@ -21,7 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const failedAvatars = ref(new Set<number>())
-function markAvatarUnavailable(userId: number) {
+function markAvatarUnavailable(userId: number): void {
   failedAvatars.value = new Set([...failedAvatars.value, userId])
 }
 </script>

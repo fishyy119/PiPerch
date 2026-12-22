@@ -3,9 +3,8 @@ import { Check } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import type { DiscoveryItem } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useLibraryMembershipStore } from '@/features/library/library-membership'
+import type { DiscoveryItem } from '@/features/discover'
+import { useLibraryMembershipStore } from '@/features/library'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { Pagination } from '@ui/pagination'
@@ -13,6 +12,7 @@ import { SettingsPopover } from '@ui/settings-popover'
 import { Slider } from '@ui/slider'
 
 import DiscoveryCandidateResults from './DiscoveryCandidateResults.vue'
+import { useDownloadSelection } from './feature'
 
 const props = withDefaults(
   defineProps<{
@@ -44,7 +44,7 @@ const pageFullySelected = computed(() => {
   return selectable.length > 0 && selectable.every((item) => selection.isSelected(item))
 })
 
-function togglePage() {
+function togglePage(): void {
   const selectable = selectableCandidates.value
   if (pageFullySelected.value) selection.removeAll(selectable)
   else selection.addAll(selectable)

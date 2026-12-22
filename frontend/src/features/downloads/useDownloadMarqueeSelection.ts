@@ -1,11 +1,11 @@
 import type { Ref } from 'vue'
 
-import { useMarqueeSelection } from '@/shared/lib/useMarqueeSelection'
+import { type MarqueeSelection, useMarqueeSelection } from '@/shared/useMarqueeSelection'
 
 import { artworkReferenceKey } from '../artworks/artwork-source'
 import { useDownloadSelection } from './download-selection'
 
-export function useDownloadMarqueeSelection(root: Ref<HTMLElement | null>) {
+export function useDownloadMarqueeSelection(root: Ref<HTMLElement | null>): MarqueeSelection {
   const selection = useDownloadSelection()
   return useMarqueeSelection(root, {
     selectedItems: () => selection.selectedReferences,

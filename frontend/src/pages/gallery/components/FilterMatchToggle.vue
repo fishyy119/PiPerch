@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MultiValueMatch } from '@/features/artworks/artworks-api'
+import type { MultiValueMatch } from '@/features/artworks'
 import { cn } from '@ui/cn'
 
 const model = defineModel<MultiValueMatch>({ required: true })

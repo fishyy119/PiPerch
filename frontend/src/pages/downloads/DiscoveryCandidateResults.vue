@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import type { DiscoveryItem } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadMarqueeSelection } from '@/features/downloads/useDownloadMarqueeSelection'
-import DiscoveryArtworkCard from '@/shared/components/discovery/DiscoveryArtworkCard.vue'
+import DiscoveryArtworkCard from '@/components/artworks/DiscoveryArtworkCard.vue'
+import type { DiscoveryItem } from '@/features/discover'
+
+import { useDownloadMarqueeSelection, useDownloadSelection } from './feature'
 
 const props = withDefaults(
   defineProps<{

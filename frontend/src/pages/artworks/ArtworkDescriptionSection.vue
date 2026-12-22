@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
-import { artworkTypeLabel } from '@/features/artworks/artwork'
-import type { ArtworkDetail } from '@/features/artworks/artworks-api'
-import { writeToClipboard } from '@/shared/lib/clipboard'
+import { writeToClipboard } from '@/shared/clipboard'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
 
+import { type ArtworkDetail, artworkTypeLabel } from './feature'
 import SafeDescription from './SafeDescription.vue'
 
 defineProps<{ artwork: ArtworkDetail }>()
@@ -17,13 +16,13 @@ const capsuleClasses = cn(
   'text-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
 )
 
-function filterByTag(tagId: number) {
+function filterByTag(tagId: number): void {
   void router
     .push({ path: '/gallery', query: { tagId: String(tagId) } })
     .then(() => window.scrollTo({ top: 0 }))
 }
 
-function filterByGroup(groupId: number) {
+function filterByGroup(groupId: number): void {
   void router
     .push({ path: '/gallery', query: { groupId: String(groupId) } })
     .then(() => window.scrollTo({ top: 0 }))

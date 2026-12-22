@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, type ComputedRef, type Ref, ref } from 'vue'
 
-import { listAuthors, listSeries, listTags } from '../artworks/artworks-api'
-import { listGroups } from '../groups/groups-api'
+import {
+  listAuthors,
+  listSeries,
+  listTags,
+  type NamedCount,
+  type Tag,
+} from '../artworks/artworks-api'
+import { type ArtworkGroup, listGroups } from '../groups/groups-api'
 import { artworkQueryKeys, groupQueryKeys } from '../library/library-query-cache'
 
 interface GalleryFilterOptionSources {
@@ -11,7 +17,18 @@ interface GalleryFilterOptionSources {
   authorId: () => number | undefined
 }
 
-export function useGalleryFilterOptions(sources: GalleryFilterOptionSources) {
+interface GalleryFilterOptions {
+  tagSearch: Ref<string>
+  authorSearch: Ref<string>
+  seriesSearch: Ref<string>
+  tags: ComputedRef<Tag[]>
+  authors: ComputedRef<NamedCount[]>
+  series: ComputedRef<NamedCount[]>
+  groups: ComputedRef<ArtworkGroup[]>
+  groupsReady: Ref<boolean>
+}
+
+export function useGalleryFilterOptions(sources: GalleryFilterOptionSources): GalleryFilterOptions {
   const tagSearch = ref('')
   const authorSearch = ref('')
   const seriesSearch = ref('')

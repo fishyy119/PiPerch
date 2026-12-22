@@ -13,7 +13,7 @@ import {
 
 import { useAppEvents } from '@/app/useAppEvents'
 import { useRandomArtwork } from '@/features/artworks/useRandomArtwork'
-import { imageRequests } from '@/shared/lib/image-loading'
+import { imageRequests } from '@/shared/image-loading'
 import { Button } from '@ui/button'
 import { cn } from '@ui/cn'
 
@@ -23,7 +23,7 @@ const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 
-function retryUnfinishedImages() {
+function retryUnfinishedImages(): void {
   // 视图更新后，只恢复仍被使用的未完成图片，保留已加载的结果。
   void nextTick(() => {
     void imageRequests.retryUnfinished(queryClient)
@@ -49,12 +49,12 @@ const showRandomShortcut = computed(
   () => route.path === '/gallery' || route.params.artworkId !== undefined,
 )
 
-function selectRandomArtwork() {
+function selectRandomArtwork(): void {
   mobileOpen.value = false
   void openRandomArtwork()
 }
 
-function selectNavigation(event: MouseEvent, path: string) {
+function selectNavigation(event: MouseEvent, path: string): void {
   mobileOpen.value = false
   if (path === '/gallery' && event.defaultPrevented) window.scrollTo({ top: 0 })
 }

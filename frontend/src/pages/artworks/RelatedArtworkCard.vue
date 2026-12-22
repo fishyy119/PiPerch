@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { artworkMediaUrl } from '@/features/artworks/artwork'
-import type { ArtworkSummary } from '@/features/artworks/artworks-api'
-import ArtworkCard, { type ArtworkCardTarget } from '@/shared/components/artworks/ArtworkCard.vue'
-import LibraryArtworkContextMenu from '@/shared/components/artworks/LibraryArtworkContextMenu.vue'
+import ArtworkCard, { type ArtworkCardTarget } from '@/components/artworks/ArtworkCard.vue'
+import LibraryArtworkContextMenu from '@/components/artworks/LibraryArtworkContextMenu.vue'
+
+import { artworkMediaUrl, type ArtworkSummary } from './feature'
 
 const props = defineProps<{ artwork: ArtworkSummary }>()
 
@@ -14,7 +14,7 @@ const target = computed<ArtworkCardTarget>(() => ({
   to: `/artworks/${String(props.artwork.localArtworkId)}`,
 }))
 
-function resolvePreviewUrl(pageIndex: number) {
+function resolvePreviewUrl(pageIndex: number): string {
   return artworkMediaUrl(props.artwork.localArtworkId, props.artwork.artworkType, pageIndex)
 }
 </script>

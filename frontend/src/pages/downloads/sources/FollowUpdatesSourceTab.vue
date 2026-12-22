@@ -3,13 +3,13 @@ import { RefreshCw } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, ref, watch } from 'vue'
 
-import { discover } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
+import { discover } from '@/features/discover'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { cn } from '@ui/cn'
 
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useDownloadSelection } from '../feature'
 
 const selection = useDownloadSelection()
 const page = ref(0)
@@ -42,11 +42,11 @@ watch(
   { immediate: true },
 )
 
-function loadPage(targetPage: number) {
+function loadPage(targetPage: number): void {
   page.value = targetPage
 }
 
-async function refresh() {
+async function refresh(): Promise<void> {
   if (page.value !== 0) {
     page.value = 0
     await nextTick()

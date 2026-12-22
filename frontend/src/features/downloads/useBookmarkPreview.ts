@@ -1,10 +1,10 @@
-import { onScopeDispose, ref } from 'vue'
+import { onScopeDispose, type Ref, ref } from 'vue'
 
 import {
   type BookmarkFolderReference,
   discover,
   type DiscoveryItem,
-} from '../discovery/discovery-api'
+} from '../discover/discover-api'
 import { useDownloadSelection } from './download-selection'
 
 interface BookmarkStreamProgress {
@@ -12,9 +12,17 @@ interface BookmarkStreamProgress {
   nextPage: number | null
 }
 
+interface BookmarkPreview {
+  candidates: Ref<DiscoveryItem[]>
+  page: Ref<number>
+  nextPage: Ref<number | null>
+  reset: (folders: readonly BookmarkFolderReference[]) => void
+  loadPage: (targetPage: number) => Promise<void>
+}
+
 const BOOKMARK_PAGE_SIZE = 48
 
-export function useBookmarkPreview() {
+export function useBookmarkPreview(): BookmarkPreview {
   const selection = useDownloadSelection()
   const candidates = ref<DiscoveryItem[]>([])
   const cachedCandidates = ref<DiscoveryItem[]>([])
@@ -25,7 +33,7 @@ export function useBookmarkPreview() {
   const page = ref(0)
   const nextPage = ref<number | null>(null)
 
-  function reset(folders: readonly BookmarkFolderReference[]) {
+  function reset(folders: readonly BookmarkFolderReference[]): void {
     previewVersion.value += 1
     candidates.value = []
     cachedCandidates.value = []
@@ -39,11 +47,11 @@ export function useBookmarkPreview() {
     nextPage.value = null
   }
 
-  function hasPendingStreams() {
+  function hasPendingStreams(): boolean {
     return streams.value.some((stream) => stream.nextPage !== null)
   }
 
-  function nextStreamIndex() {
+  function nextStreamIndex(): number | null {
     const streamCount = streams.value.length
     for (let offset = 0; offset < streamCount; offset += 1) {
       const index = (streamCursor.value + offset) % streamCount
@@ -53,7 +61,7 @@ export function useBookmarkPreview() {
     return null
   }
 
-  async function loadPage(targetPage: number) {
+  async function loadPage(targetPage: number): Promise<void> {
     const currentPreviewVersion = previewVersion.value
     const requiredCount = (targetPage + 1) * BOOKMARK_PAGE_SIZE
     while (cachedCandidates.value.length < requiredCount) {

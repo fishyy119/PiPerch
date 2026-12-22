@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 
-import { analyzeSmartCrop } from '../../lib/smart-crop'
 import ManagedImage from './ManagedImage.vue'
+import { analyzeSmartCrop } from './smart-crop'
 
 const props = withDefaults(
   defineProps<{
@@ -26,7 +26,7 @@ const emit = defineEmits<{
 const objectPosition = ref('50% 50%')
 let requestId = 0
 
-async function handleLoad(event: Event) {
+async function handleLoad(event: Event): Promise<void> {
   emit('load', event)
   const image = event.currentTarget
   if (!(image instanceof HTMLImageElement)) return
@@ -51,7 +51,7 @@ async function handleLoad(event: Event) {
   }
 }
 
-function handleError(event: Event) {
+function handleError(event: Event): void {
   requestId += 1
   objectPosition.value = '50% 50%'
   emit('error', event)

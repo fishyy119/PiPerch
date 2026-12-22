@@ -22,12 +22,12 @@ watch(model, (value) => {
   inputValue.value = String(value)
 })
 
-function updateInputValue(event: Event) {
+function updateInputValue(event: Event): void {
   const input = event.currentTarget
   if (input instanceof HTMLInputElement) inputValue.value = input.value
 }
 
-function commitInputValue(event: FocusEvent) {
+function commitInputValue(event: FocusEvent): void {
   const input = event.currentTarget
   if (!(input instanceof HTMLInputElement)) return
 
@@ -43,7 +43,7 @@ function commitInputValue(event: FocusEvent) {
   emit('commit', value)
 }
 
-function commitOnEnter(event: KeyboardEvent) {
+function commitOnEnter(event: KeyboardEvent): void {
   const input = event.currentTarget
   if (input instanceof HTMLInputElement) input.blur()
 }

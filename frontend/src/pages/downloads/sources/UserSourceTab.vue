@@ -3,17 +3,16 @@ import { Check, Search, UsersRound } from '@lucide/vue'
 import { useMutation } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
-import { type AuthorSummary, listFollowedUsers } from '@/features/authors/author-api'
-import { listSelectableUserArtworkIds } from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
-import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspace'
-import { useLibraryMembershipStore } from '@/features/library/library-membership'
+import { type AuthorSummary, listFollowedUsers } from '@/features/authors'
+import { listSelectableUserArtworkIds } from '@/features/discover'
+import { useLibraryMembershipStore } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 
 import AuthorSelector from '../AuthorSelector.vue'
 import DiscoverySourceLayout from '../DiscoverySourceLayout.vue'
+import { useDownloadSelection, useDownloadWorkspaceStore } from '../feature'
 import { useDiscoveryPagination } from './useDiscoveryPagination'
 
 const { takePreviewRequest } = useDownloadWorkspaceStore()
@@ -74,22 +73,22 @@ const selectAllMutation = useMutation({
   },
 })
 
-function fetchFollowedUsers() {
+function fetchFollowedUsers(): void {
   showFollowedUsers.value = false
   followedUsersMutation.mutate()
 }
 
-function selectFollowedUser(user: AuthorSummary) {
+function selectFollowedUser(user: AuthorSummary): void {
   sourceInput.value = String(user.userId)
 }
 
-function preview() {
+function preview(): void {
   showFollowedUsers.value = false
   selectionNotice.value = ''
   loadPage(0)
 }
 
-function toggleAllWorks() {
+function toggleAllWorks(): void {
   const userId = currentUserId.value
   if (userId === null) return
   const loaded = loadedAuthorSelection.value

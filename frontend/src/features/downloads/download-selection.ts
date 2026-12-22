@@ -6,7 +6,7 @@ import {
   artworkReferenceKey,
   type DownloadReference,
 } from '../artworks/artwork-source'
-import type { DiscoveryItem } from '../discovery/discovery-api'
+import type { DiscoveryItem } from '../discover/discover-api'
 import { useLibraryMembershipStore } from '../library/library-membership'
 import { discoveryPreview, type DownloadPreview } from './download-preview'
 
@@ -31,21 +31,21 @@ export const useDownloadSelection = defineStore('download-selection', () => {
     })),
   )
 
-  function isSelected(item: ArtworkIdentity) {
+  function isSelected(item: ArtworkIdentity): boolean {
     return references.value.has(artworkReferenceKey(item.source, item.remoteId))
   }
 
-  function referenceForKey(key: string) {
+  function referenceForKey(key: string): DownloadReference | undefined {
     return references.value.get(key) ?? candidates.value.get(key)
   }
 
-  function cachePreviews(items: readonly DownloadPreview[]) {
+  function cachePreviews(items: readonly DownloadPreview[]): void {
     const next = new Map(previews.value)
     for (const item of items) next.set(artworkReferenceKey(item.source, item.remoteId), item)
     previews.value = next
   }
 
-  function cacheItems(items: readonly DiscoveryItem[]) {
+  function cacheItems(items: readonly DiscoveryItem[]): void {
     if (items.length === 0) return
     library.seedStatuses(items)
     const next = new Map(candidates.value)
@@ -55,7 +55,7 @@ export const useDownloadSelection = defineStore('download-selection', () => {
     cachePreviews(items.map(discoveryPreview))
   }
 
-  function add(items: readonly DownloadReference[]) {
+  function add(items: readonly DownloadReference[]): DownloadReference[] {
     const available = items.filter(
       (item) => !library.isInLibrary(item.remoteId, false, item.source),
     )
@@ -65,29 +65,29 @@ export const useDownloadSelection = defineStore('download-selection', () => {
     return available
   }
 
-  function remove(items: readonly ArtworkIdentity[]) {
+  function remove(items: readonly ArtworkIdentity[]): void {
     const next = new Map(references.value)
     for (const item of items) next.delete(artworkReferenceKey(item.source, item.remoteId))
     references.value = next
   }
 
-  function toggle(item: DiscoveryItem) {
+  function toggle(item: DiscoveryItem): void {
     cacheItems([item])
     if (library.isInLibrary(item.remoteId, item.inLibrary, item.source)) return
     if (isSelected(item)) remove([item])
     else add([downloadReference(item)])
   }
 
-  function addAll(items: readonly DiscoveryItem[]) {
+  function addAll(items: readonly DiscoveryItem[]): void {
     cacheItems(items)
     add(items.map(downloadReference))
   }
 
-  function removeAll(items: readonly DiscoveryItem[]) {
+  function removeAll(items: readonly DiscoveryItem[]): void {
     remove(items)
   }
 
-  function setSelected(items: readonly DownloadReference[]) {
+  function setSelected(items: readonly DownloadReference[]): void {
     references.value = new Map(
       items
         .filter((item) => !library.isInLibrary(item.remoteId, false, item.source))
@@ -95,7 +95,7 @@ export const useDownloadSelection = defineStore('download-selection', () => {
     )
   }
 
-  function clear() {
+  function clear(): void {
     references.value = new Map()
   }
 

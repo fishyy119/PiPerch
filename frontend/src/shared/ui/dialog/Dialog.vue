@@ -34,7 +34,7 @@ const props = withDefaults(
 const rootProps = useForwardProps(() => ({ modal: props.modal }))
 const open = defineModel<boolean>('open', { default: false })
 
-function close() {
+function close(): void {
   open.value = false
 }
 </script>

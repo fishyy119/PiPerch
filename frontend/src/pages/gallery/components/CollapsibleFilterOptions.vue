@@ -11,7 +11,7 @@ const expanded = ref(false)
 const overflowing = ref(false)
 let resizeObserver: ResizeObserver | undefined
 
-function measureOverflow() {
+function measureOverflow(): void {
   const nextOverflowing = (content.value?.scrollHeight ?? 0) > TWO_ROWS_HEIGHT_PX + 1
   overflowing.value = nextOverflowing
   if (!nextOverflowing) expanded.value = false

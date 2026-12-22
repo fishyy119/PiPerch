@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 
-import { useImageSource } from '../../lib/image-loading'
+import { useImageSource } from '../../image-loading'
 import { type ClassValue, cn } from '../cn'
 
 const props = defineProps<{

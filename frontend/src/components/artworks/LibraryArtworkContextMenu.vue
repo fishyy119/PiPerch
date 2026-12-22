@@ -18,12 +18,12 @@ import {
   invalidateArtworkGroupData,
   removeArtworkData,
 } from '@/features/library/library-query-cache'
+import { errorMessage } from '@/shared/errors'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { ContextMenu, type ContextMenuOption } from '@ui/context-menu'
 import { toast } from '@ui/toast'
 
-import { errorMessage } from '../../errors'
-import CreateGroupDialog from '../groups/CreateGroupDialog.vue'
+import CreateGroupDialog from '../CreateGroupDialog.vue'
 
 const props = defineProps<{ artwork: ArtworkSummary }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -94,7 +94,7 @@ watch(open, (isOpen) => {
   void loadGroups()
 })
 
-async function loadGroups() {
+async function loadGroups(): Promise<void> {
   try {
     groups.value = await queryClient.query({
       queryKey: groupQueryKeys.list(),
@@ -105,7 +105,7 @@ async function loadGroups() {
   }
 }
 
-async function toggleFavorite() {
+async function toggleFavorite(): Promise<void> {
   if (actionPending.value) return
   actionPending.value = true
   try {
@@ -122,7 +122,7 @@ async function toggleFavorite() {
   }
 }
 
-async function changeGroup(groupId: number, mode: 'add' | 'remove') {
+async function changeGroup(groupId: number, mode: 'add' | 'remove'): Promise<void> {
   if (actionPending.value) return
   actionPending.value = true
   try {
@@ -140,7 +140,7 @@ async function changeGroup(groupId: number, mode: 'add' | 'remove') {
   }
 }
 
-async function createAndAddGroup(name: string) {
+async function createAndAddGroup(name: string): Promise<void> {
   if (actionPending.value) return
   actionPending.value = true
   try {
@@ -159,7 +159,7 @@ async function createAndAddGroup(name: string) {
   }
 }
 
-async function deleteCurrentArtwork() {
+async function deleteCurrentArtwork(): Promise<void> {
   if (actionPending.value) return
   const localArtworkId = props.artwork.localArtworkId
   actionPending.value = true
@@ -179,7 +179,7 @@ async function deleteCurrentArtwork() {
   }
 }
 
-function handleAction(action: string) {
+function handleAction(action: string): void {
   if (action === 'favorite') void toggleFavorite()
   else if (action === 'delete') deleteOpen.value = true
   else if (action === 'add-group:new') createGroupOpen.value = true

@@ -1,17 +1,30 @@
-import { useMutation } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { useMutation, type UseMutationReturnType } from '@tanstack/vue-query'
+import { type Ref, ref } from 'vue'
 
 import {
   discover,
   type DiscoveryItem,
   type DiscoveryRequest,
-} from '@/features/discovery/discovery-api'
-import { useDownloadSelection } from '@/features/downloads/download-selection'
+  type DiscoveryResponse,
+} from '@/features/discover'
+
+import { useDownloadSelection } from '../feature'
+
+interface DiscoveryPagination {
+  candidates: Ref<DiscoveryItem[]>
+  page: Ref<number>
+  nextPage: Ref<number | null>
+  totalPages: Ref<number | null>
+  emptyMessage: Ref<string>
+  mutation: UseMutationReturnType<DiscoveryResponse, Error, number, unknown>
+  loadPage: (targetPage: number) => void
+  reset: () => void
+}
 
 export function useDiscoveryPagination(
   makeRequest: (page: number) => DiscoveryRequest,
   emptyResultsMessage = '这一页没有找到候选作品。',
-) {
+): DiscoveryPagination {
   const selection = useDownloadSelection()
   const candidates = ref<DiscoveryItem[]>([])
   const page = ref(0)
@@ -31,11 +44,11 @@ export function useDiscoveryPagination(
     },
   })
 
-  function loadPage(targetPage: number) {
+  function loadPage(targetPage: number): void {
     mutation.mutate(targetPage)
   }
 
-  function reset() {
+  function reset(): void {
     candidates.value = []
     page.value = 0
     nextPage.value = null

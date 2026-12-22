@@ -1,5 +1,5 @@
 import type { ArtworkIdentity, DownloadReference } from '../artworks/artwork-source'
-import { discover, type DiscoveryItem, listArtworkPreviewUrls } from '../discovery/discovery-api'
+import { discover, type DiscoveryItem, listArtworkPreviewUrls } from '../discover/discover-api'
 
 export interface DownloadPreview extends ArtworkIdentity {
   thumbnailUrl: string | null

@@ -3,11 +3,12 @@ import { Pencil, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, type UseLinkReturn } from 'vue-router'
 
-import type { ArtworkGroup } from '@/features/groups/groups-api'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
 import { SmartCropImage } from '@ui/image'
+
+import type { ArtworkGroup } from './feature'
 
 const props = defineProps<{
   group: ArtworkGroup
@@ -25,7 +26,7 @@ const coverVisible = computed(
     loadedCoverArtworkId.value === props.group.coverArtworkId,
 )
 
-async function openGroup(event: MouseEvent, navigate: UseLinkReturn['navigate']) {
+async function openGroup(event: MouseEvent, navigate: UseLinkReturn['navigate']): Promise<void> {
   const failure = await navigate(event)
   if (event.defaultPrevented && !failure) window.scrollTo({ top: 0 })
 }

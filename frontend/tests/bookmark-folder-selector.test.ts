@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/vue'
 import { vi } from 'vitest'
 
-import type { BookmarkFolder, BookmarkFolderReference } from '@/features/discovery/discovery-api'
+import type { BookmarkFolder, BookmarkFolderReference } from '@/features/discover/discover-api'
 import BookmarkFolderSelector from '@/pages/downloads/BookmarkFolderSelector.vue'
 
 const folders: BookmarkFolder[] = [

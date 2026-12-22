@@ -2,28 +2,20 @@
 import { CheckSquare, LayoutDashboard, LayoutGrid, RefreshCw } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { type LocationQueryValue, useRoute, useRouter } from 'vue-router'
 
 import { usePreference } from '@/app/usePreference'
 import {
   type ArtworkListFilters,
   listArtworks,
   type MultiValueMatch,
-} from '@/features/artworks/artworks-api'
-import { useRandomArtwork } from '@/features/artworks/useRandomArtwork'
-import { listFollowedUsers } from '@/features/authors/author-api'
-import type { GalleryFilterValues } from '@/features/gallery/gallery-filter'
-import {
-  defaultGalleryFilterValues,
-  GALLERY_RANDOM_SEED_MODULUS,
-  provideGalleryFilters,
-} from '@/features/gallery/gallery-filter'
-import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
-import { artworkQueryKeys } from '@/features/library/library-query-cache'
-import TopbarActions from '@/shared/components/layout/TopbarActions.vue'
+  useRandomArtwork,
+} from '@/features/artworks'
+import { listFollowedUsers } from '@/features/authors'
+import { artworkQueryKeys } from '@/features/library'
+import TopbarActions from '@/layouts/TopbarActions.vue'
 import { errorMessage } from '@/shared/errors'
-import { firstQueryValue } from '@/shared/lib/route-query'
-import { useKeyboardShortcuts } from '@/shared/lib/useKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/shared/useKeyboardShortcuts'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
@@ -35,6 +27,13 @@ import { toast } from '@ui/toast'
 import GalleryBulkSelectionBar from './components/GalleryBulkSelectionBar.vue'
 import GalleryFilterPopup from './components/GalleryFilterPopup.vue'
 import GalleryPreferencesPopover from './components/GalleryPreferencesPopover.vue'
+import {
+  defaultGalleryFilterValues,
+  GALLERY_RANDOM_SEED_MODULUS,
+  type GalleryFilterValues,
+  provideGalleryFilters,
+  useGallerySelectionStore,
+} from './feature'
 import GalleryGrid from './layouts/GalleryGrid.vue'
 import GalleryMasonry from './layouts/GalleryMasonry.vue'
 
@@ -49,17 +48,25 @@ const filterOpen = ref(false)
 const layout = usePreference('gallery.layout')
 const preferredPageSize = usePreference('gallery.pageSize')
 
-function positiveInt(value: string | null | undefined) {
+/**
+ * 将 Vue Router 查询参数规范为单个字符串。
+ * 同名参数出现多次时取首项，参数不存在或值为 null 时返回空字符串。
+ */
+function firstQueryValue(value: LocationQueryValue | LocationQueryValue[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
+}
+
+function positiveInt(value: string | null | undefined): number | undefined {
   const parsed = Number(value)
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined
 }
 
-function pageNumber() {
+function pageNumber(): number {
   const parsed = Number(firstQueryValue(route.query.page))
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0
 }
 
-function randomSeed() {
+function randomSeed(): number {
   const parsed = Number(firstQueryValue(route.query.randomSeed))
   return Number.isSafeInteger(parsed) && parsed >= 0 && parsed < GALLERY_RANDOM_SEED_MODULUS
     ? parsed
@@ -70,7 +77,7 @@ function multiValueMatch(value: string | null | undefined): MultiValueMatch {
   return value === 'all' ? 'all' : 'any'
 }
 
-function selectedTagIds() {
+function selectedTagIds(): number[] {
   const raw = route.query.tagId
   const values = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]
   return values
@@ -78,7 +85,7 @@ function selectedTagIds() {
     .filter((value): value is number => value !== undefined)
 }
 
-function selectedGroupIds() {
+function selectedGroupIds(): number[] {
   const raw = route.query.groupId
   const values = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]
   return values
@@ -185,7 +192,7 @@ watch(routeSearch, (search) => {
 watch(preferredPageSize, () => pushQuery({}))
 onBeforeUnmount(selection.reset)
 
-function pushQuery(changes: Record<string, string | string[] | undefined>, resetPage = true) {
+function pushQuery(changes: Record<string, string | string[] | undefined>, resetPage = true): void {
   const entries = Object.entries({ ...route.query, ...changes }).filter(([key, value]) => {
     if (resetPage && key === 'page') return false
     return value !== '' && value !== undefined && (!Array.isArray(value) || value.length > 0)
@@ -193,11 +200,11 @@ function pushQuery(changes: Record<string, string | string[] | undefined>, reset
   void router.push({ query: Object.fromEntries(entries) }).then(() => window.scrollTo({ top: 0 }))
 }
 
-function submitSearch() {
+function submitSearch(): void {
   pushQuery({ search: searchInput.value.trim() })
 }
 
-function submitSearchOnFocusOut(event: FocusEvent) {
+function submitSearchOnFocusOut(event: FocusEvent): void {
   const container = event.currentTarget
   const nextTarget = event.relatedTarget
   if (!(container instanceof HTMLElement)) return
@@ -207,12 +214,12 @@ function submitSearchOnFocusOut(event: FocusEvent) {
   submitSearch()
 }
 
-function clearSearch() {
+function clearSearch(): void {
   searchInput.value = ''
   submitSearch()
 }
 
-function updateGalleryFilters(filters: GalleryFilterValues) {
+function updateGalleryFilters(filters: GalleryFilterValues): void {
   pushQuery({
     tagId: filters.selectedTagIds.map(String),
     tagMatch: filters.tagMatch === 'any' ? undefined : filters.tagMatch,
@@ -230,15 +237,15 @@ function updateGalleryFilters(filters: GalleryFilterValues) {
   })
 }
 
-function clearFilters() {
+function clearFilters(): void {
   updateGalleryFilters(defaultGalleryFilterValues())
 }
 
-function setPage(page: number) {
+function setPage(page: number): void {
   pushQuery({ page: String(page) }, false)
 }
 
-function selectAdjacentPage(offset: -1 | 1) {
+function selectAdjacentPage(offset: -1 | 1): void {
   const next = pageNumber() + offset
   const totalPages = artworksQuery.data.value?.totalPages ?? 0
   if (next >= 0 && next < totalPages) setPage(next)

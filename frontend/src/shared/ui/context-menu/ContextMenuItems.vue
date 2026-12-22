@@ -16,7 +16,7 @@ defineOptions({ name: 'ContextMenuItems' })
 defineProps<{ items: readonly ContextMenuOption[] }>()
 const emit = defineEmits<{ select: [value: string] }>()
 
-function selectItem(event: Event, value: string, keepOpen?: boolean) {
+function selectItem(event: Event, value: string, keepOpen?: boolean): void {
   if (keepOpen) event.preventDefault()
   emit('select', value)
 }

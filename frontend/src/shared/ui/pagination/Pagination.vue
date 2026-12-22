@@ -36,7 +36,7 @@ watch(
   { immediate: true },
 )
 
-function jump() {
+function jump(): void {
   if (canJump.value) emit('loadPage', targetPage.value - 1)
 }
 </script>

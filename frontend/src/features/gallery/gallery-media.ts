@@ -10,7 +10,7 @@ export interface GalleryMediaItem {
 export function galleryMediaItems(
   artworks: readonly ArtworkSummary[],
   media: readonly ArtworkImage[],
-) {
+): GalleryMediaItem[] {
   const mediaByArtwork = new Map<number, ArtworkImage[]>()
   for (const item of media) {
     const items = mediaByArtwork.get(item.artworkId) ?? []

@@ -3,7 +3,7 @@ import { setupServer } from 'msw/node'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
 
-import type { DiscoveryItem } from '@/features/discovery/discovery-api'
+import type { DiscoveryItem } from '@/features/discover/discover-api'
 import { useBookmarkPreview } from '@/features/downloads/useBookmarkPreview'
 
 import { discoveryItem } from './fixtures'

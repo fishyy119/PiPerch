@@ -1,15 +1,23 @@
 import { type QueryClient, useQuery } from '@tanstack/vue-query'
 import { useIntersectionObserver, useObjectUrl } from '@vueuse/core'
-import { computed, type MaybeRefOrGetter, type Ref, shallowRef, toValue, watch } from 'vue'
+import {
+  computed,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Ref,
+  shallowRef,
+  toValue,
+  watch,
+} from 'vue'
 
 const imageQueryKey = ['remote-image'] as const
 
 // 导航只取消已有下载，需要时重试仍在使用且没有成功结果的图片。
 export const imageRequests = {
-  cancel(queryClient: QueryClient) {
+  cancel(queryClient: QueryClient): Promise<void> {
     return queryClient.cancelQueries({ queryKey: imageQueryKey })
   },
-  retryUnfinished(queryClient: QueryClient) {
+  retryUnfinished(queryClient: QueryClient): Promise<void> {
     return queryClient.refetchQueries({
       queryKey: imageQueryKey,
       type: 'active',
@@ -22,7 +30,7 @@ export function useImageSource(
   image: Readonly<Ref<HTMLImageElement | null>>,
   src: MaybeRefOrGetter<string>,
   loading: MaybeRefOrGetter<'eager' | 'lazy' | undefined>,
-) {
+): ComputedRef<string | undefined> {
   const source = computed(() => toValue(src))
   const managed = computed(() => {
     if (source.value === '') return false

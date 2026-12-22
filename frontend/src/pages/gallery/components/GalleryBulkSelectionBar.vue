@@ -3,22 +3,16 @@ import { Tags, Trash2 } from '@lucide/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
-import { type ArtworkSummary, deleteArtworks } from '@/features/artworks/artworks-api'
-import { useGallerySelectionStore } from '@/features/gallery/gallery-selection'
-import {
-  bulkUpdateArtworkGroups,
-  listArtworkGroupMembershipCounts,
-} from '@/features/groups/groups-api'
-import {
-  invalidateArtworkGroupData,
-  removeArtworkData,
-} from '@/features/library/library-query-cache'
+import { type ArtworkSummary, deleteArtworks } from '@/features/artworks'
+import { bulkUpdateArtworkGroups, listArtworkGroupMembershipCounts } from '@/features/groups'
+import { invalidateArtworkGroupData, removeArtworkData } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { toast } from '@ui/toast'
 
+import { useGallerySelectionStore } from '../feature'
 import BulkGroupsDialog from './BulkGroupsDialog.vue'
 
 const props = defineProps<{
@@ -104,7 +98,7 @@ const deleteMutation = useMutation({
   },
 })
 
-function saveBulkGroups(addGroupIds: number[], removeGroupIds: number[]) {
+function saveBulkGroups(addGroupIds: number[], removeGroupIds: number[]): void {
   if (groupEditor.value === null) return
   bulkGroupsMutation.mutate({
     artworkIds: groupEditor.value.artworkIds,

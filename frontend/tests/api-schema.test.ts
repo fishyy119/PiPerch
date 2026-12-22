@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw/http'
 import { setupServer } from 'msw/node'
 
-import { api } from '@/shared/api/http'
+import { api } from '@/shared/http'
 
 const server = setupServer()
 

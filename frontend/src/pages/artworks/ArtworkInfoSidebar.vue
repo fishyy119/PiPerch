@@ -4,17 +4,17 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { artworkTypeLabel } from '@/features/artworks/artwork'
-import type { ArtworkDetail } from '@/features/artworks/artworks-api'
-import { getUserProfile, type UserProfile, userProfileKey } from '@/features/authors/author-api'
-import { useDownloadWorkspaceStore } from '@/features/downloads/download-workspace'
-import AuthorFollowButton from '@/shared/components/authors/AuthorFollowButton.vue'
-import AuthorIdButton from '@/shared/components/authors/AuthorIdButton.vue'
-import { writeToClipboard } from '@/shared/lib/clipboard'
+import AuthorFollowButton from '@/components/authors/AuthorFollowButton.vue'
+import AuthorIdButton from '@/components/authors/AuthorIdButton.vue'
+import { getUserProfile, type UserProfile, userProfileKey } from '@/features/authors'
+import { useDownloadWorkspaceStore } from '@/features/downloads'
+import { writeToClipboard } from '@/shared/clipboard'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
 import { ManagedImage } from '@ui/image'
+
+import { type ArtworkDetail, artworkTypeLabel } from './feature'
 
 const props = defineProps<{ artwork: ArtworkDetail }>()
 
@@ -34,19 +34,19 @@ watch(
   },
 )
 
-function updateAuthorFollowState(followed: boolean) {
+function updateAuthorFollowState(followed: boolean): void {
   queryClient.setQueryData<UserProfile>(userProfileKey(props.artwork.authorId), (profile) =>
     profile ? { ...profile, isFollowed: followed } : profile,
   )
 }
 
-function filterAuthor() {
+function filterAuthor(): void {
   void router
     .push({ path: '/gallery', query: { authorId: String(props.artwork.authorId) } })
     .then(() => window.scrollTo({ top: 0 }))
 }
 
-function searchAuthor() {
+function searchAuthor(): void {
   requestPreview({
     sourceType: 'user',
     source: props.artwork.source,
@@ -56,18 +56,18 @@ function searchAuthor() {
   void router.push('/downloads')
 }
 
-function filterSeries() {
+function filterSeries(): void {
   if (props.artwork.seriesId === null) return
   void router
     .push({ path: '/gallery', query: { seriesId: String(props.artwork.seriesId) } })
     .then(() => window.scrollTo({ top: 0 }))
 }
 
-function copyArtworkId() {
+function copyArtworkId(): void {
   void writeToClipboard(String(props.artwork.remoteId))
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null): string {
   if (!value) return '未知'
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN')

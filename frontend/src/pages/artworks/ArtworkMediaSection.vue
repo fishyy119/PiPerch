@@ -14,23 +14,18 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
-import { artworkMediaUrl, artworkTypeLabel } from '@/features/artworks/artwork'
-import { artworkOriginalUrl } from '@/features/artworks/artwork-source'
-import { type ArtworkDetail, deleteArtworks } from '@/features/artworks/artworks-api'
-import { notifyFavoriteUpdate } from '@/features/favorites/favorite-feedback'
-import { replaceFavoriteState } from '@/features/favorites/favorites-api'
-import { createGroupAndAddArtwork } from '@/features/groups/group-actions'
-import { bulkUpdateArtworkGroups, listGroups } from '@/features/groups/groups-api'
+import CreateGroupDialog from '@/components/CreateGroupDialog.vue'
+import { notifyFavoriteUpdate, replaceFavoriteState } from '@/features/favorites'
+import { bulkUpdateArtworkGroups, createGroupAndAddArtwork, listGroups } from '@/features/groups'
 import {
   groupQueryKeys,
   invalidateArtworkData,
   invalidateArtworkGroupData,
   removeArtworkData,
   updateArtworkDetail,
-} from '@/features/library/library-query-cache'
-import CreateGroupDialog from '@/shared/components/groups/CreateGroupDialog.vue'
+} from '@/features/library'
 import { errorMessage } from '@/shared/errors'
-import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/lib/useKeyboardShortcuts'
+import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/useKeyboardShortcuts'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { Checkbox } from '@ui/checkbox'
@@ -38,6 +33,14 @@ import { cn } from '@ui/cn'
 import { ConfirmDialog } from '@ui/confirm-dialog'
 import { LightboxGallery, type LightboxItem } from '@ui/lightbox-gallery'
 import { Popover } from '@ui/popover'
+
+import {
+  type ArtworkDetail,
+  artworkMediaUrl,
+  artworkOriginalUrl,
+  artworkTypeLabel,
+  deleteArtworks,
+} from './feature'
 
 const PAGE_SELECTOR_ITEM_SIZE_PX = 80
 const PAGE_SELECTOR_GAP_PX = 8
@@ -199,15 +202,15 @@ watch(
   { flush: 'post' },
 )
 
-function mediaUrl(page: number) {
+function mediaUrl(page: number): string {
   return artworkMediaUrl(props.artwork.localArtworkId, props.artwork.artworkType, page)
 }
 
-function mediaThumbnailUrl(page: number) {
+function mediaThumbnailUrl(page: number): string {
   return `${mediaUrl(page)}/thumbnail`
 }
 
-function selectAdjacentPage(offset: -1 | 1) {
+function selectAdjacentPage(offset: -1 | 1): void {
   if (props.artwork.artworkType === 'ugoira') return
 
   const currentIndex = pageIndexes.value.indexOf(currentPage.value ?? -1)
@@ -215,14 +218,14 @@ function selectAdjacentPage(offset: -1 | 1) {
   if (nextPage !== undefined) selectedMediaKey.value = mediaUrl(nextPage)
 }
 
-function toggleFavorite() {
+function toggleFavorite(): void {
   favoriteMutation.mutate({
     localArtworkId: props.artwork.localArtworkId,
     isFavorite: !props.artwork.isFavorite,
   })
 }
 
-function changeGroup(groupId: number, selected: boolean) {
+function changeGroup(groupId: number, selected: boolean): void {
   groupMutation.mutate({
     localArtworkId: props.artwork.localArtworkId,
     groupId,
@@ -230,12 +233,12 @@ function changeGroup(groupId: number, selected: boolean) {
   })
 }
 
-function openCreateGroup() {
+function openCreateGroup(): void {
   groupsOpen.value = false
   createGroupOpen.value = true
 }
 
-function createAndAddGroup(name: string) {
+function createAndAddGroup(name: string): void {
   createAndAddGroupMutation.mutate({
     localArtworkId: props.artwork.localArtworkId,
     name,

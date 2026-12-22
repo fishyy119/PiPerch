@@ -4,11 +4,11 @@ import { computed } from 'vue'
 
 import { artworkMediaUrl } from '@/features/artworks/artwork'
 import { artworkOriginalUrl, artworkReferenceKey } from '@/features/artworks/artwork-source'
-import { type DiscoveryItem, listArtworkPreviewUrls } from '@/features/discovery/discovery-api'
+import { type DiscoveryItem, listArtworkPreviewUrls } from '@/features/discover/discover-api'
 import { useLibraryMembershipStore } from '@/features/library/library-membership'
 
-import ArtworkCard, { type ArtworkCardTarget } from '../artworks/ArtworkCard.vue'
-import type { ArtworkPreviewUrlResolver } from '../artworks/ArtworkPagePreview.vue'
+import ArtworkCard, { type ArtworkCardTarget } from './ArtworkCard.vue'
+import type { ArtworkPreviewUrlResolver } from './ArtworkPagePreview.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -59,7 +59,7 @@ const resolvePreviewUrl = computed<ArtworkPreviewUrlResolver>(() => {
   }
 })
 
-function handleCardClick(event: MouseEvent) {
+function handleCardClick(event: MouseEvent): void {
   const target = event.target
   if (!(target instanceof Element) || target.closest('button')) return
 

@@ -1,7 +1,7 @@
 import { defineStore, storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, type ComputedRef, type Ref, ref } from 'vue'
 
-import type { DiscoveryRequest } from '../discovery/discovery-api'
+import type { DiscoveryRequest } from '../discover/discover-api'
 
 export const sourceOptions = [
   { value: 'artwork', label: '作品' },
@@ -15,6 +15,15 @@ export const sourceOptions = [
 
 type SourceType = (typeof sourceOptions)[number]['value']
 
+interface DownloadWorkspaceState {
+  sourceType: Ref<SourceType>
+  sourceLabel: ComputedRef<(typeof sourceOptions)[number]['label']>
+  pendingPreviewRequest: Ref<DiscoveryRequest | null>
+  setSourceType: (value: string) => void
+  requestPreview: (request: DiscoveryRequest) => void
+  takePreviewRequest: (type: SourceType) => DiscoveryRequest | null
+}
+
 export const useDownloadWorkspaceStore = defineStore('download-workspace', () => {
   const sourceType = ref<SourceType>('artwork')
   const sourceLabel = computed(
@@ -22,18 +31,18 @@ export const useDownloadWorkspaceStore = defineStore('download-workspace', () =>
   )
   const pendingPreviewRequest = ref<DiscoveryRequest | null>(null)
 
-  function setSourceType(value: string) {
+  function setSourceType(value: string): void {
     const option = sourceOptions.find((item) => item.value === value)
     if (option !== undefined) sourceType.value = option.value
   }
 
-  function requestPreview(request: DiscoveryRequest) {
+  function requestPreview(request: DiscoveryRequest): void {
     sourceType.value =
       request.sourceType === 'user' && request.source === 'fanbox' ? 'fanbox' : request.sourceType
     pendingPreviewRequest.value = request
   }
 
-  function takePreviewRequest(type: SourceType) {
+  function takePreviewRequest(type: SourceType): DiscoveryRequest | null {
     const request = pendingPreviewRequest.value
     if (request === null) return null
     const target =
@@ -53,7 +62,7 @@ export const useDownloadWorkspaceStore = defineStore('download-workspace', () =>
   }
 })
 
-export function useDownloadWorkspaceState() {
+export function useDownloadWorkspaceState(): DownloadWorkspaceState {
   const store = useDownloadWorkspaceStore()
   const { setSourceType, requestPreview, takePreviewRequest } = store
   return {

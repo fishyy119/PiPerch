@@ -3,12 +3,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 import { usePreference } from '@/app/usePreference'
-import { listRelatedArtworks } from '@/features/artworks/artworks-api'
-import { artworkQueryKeys } from '@/features/library/library-query-cache'
+import { artworkQueryKeys } from '@/features/library'
 import { Card } from '@ui/card'
 import { SettingsPopover } from '@ui/settings-popover'
 import { Slider } from '@ui/slider'
 
+import { listRelatedArtworks } from './feature'
 import RelatedArtworkCard from './RelatedArtworkCard.vue'
 
 const props = defineProps<{ localArtworkId: number }>()

@@ -3,8 +3,6 @@ import { Cookie, ShieldCheck } from '@lucide/vue'
 import { useMutation } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
-import { validatePixivCookie } from '@/features/settings/settings-api'
-import { useSettingField } from '@/features/settings/useSettingField'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { cn } from '@ui/cn'
@@ -12,6 +10,7 @@ import { Switch } from '@ui/switch'
 import { Textarea } from '@ui/textarea'
 import { toast } from '@ui/toast'
 
+import { useSettingField, validatePixivCookie } from '../feature'
 import SettingItem from '../SettingItem.vue'
 import SettingsSection from '../SettingsSection.vue'
 

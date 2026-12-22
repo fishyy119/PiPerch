@@ -3,8 +3,6 @@ import { HardDrive } from '@lucide/vue'
 import { useMutation } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { getHealth, migrateLibraryRoot } from '@/features/settings/settings-api'
-import { useSettingField, useSettingsQuery } from '@/features/settings/useSettingField'
 import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
@@ -12,6 +10,7 @@ import { Slider } from '@ui/slider'
 import { Switch } from '@ui/switch'
 import { toast } from '@ui/toast'
 
+import { getHealth, migrateLibraryRoot, useSettingField, useSettingsQuery } from '../feature'
 import SettingItem from '../SettingItem.vue'
 import SettingsSection from '../SettingsSection.vue'
 
@@ -36,7 +35,7 @@ const migrationMutation = useMutation({
   },
 })
 
-async function waitForRestart(instanceId: string) {
+async function waitForRestart(instanceId: string): Promise<void> {
   const currentPoll = ++restartPoll
   while (currentPoll === restartPoll) {
     await new Promise((resolve) => window.setTimeout(resolve, 1000))
@@ -68,12 +67,12 @@ const webpQualityField = useSettingField('webpQuality', {
 })
 const webpQuality = webpQualityField.value
 
-function updateWebpEnabled(value: boolean) {
+function updateWebpEnabled(value: boolean): void {
   webpEnabled.value = value
   webpEnabledField.save()
 }
 
-function commitWebpQuality(value: number) {
+function commitWebpQuality(value: number): void {
   webpQuality.value = value
   webpQualityField.save()
 }

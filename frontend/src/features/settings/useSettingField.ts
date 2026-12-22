@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient, type UseQueryReturnType } from '@tanstack/vue-query'
 import { type Ref, ref, watch } from 'vue'
 
 import { errorMessage } from '@/shared/errors'
@@ -16,11 +16,17 @@ interface SettingFieldOptions<K extends keyof Settings, D> {
   validate?: (value: D) => string | null
 }
 
-export function useSettingsQuery() {
+interface SettingField<D> {
+  value: Ref<D>
+  savedValue: Ref<D>
+  save: () => void
+}
+
+export function useSettingsQuery(): UseQueryReturnType<Settings, Error> {
   return useQuery({ queryKey: settingsQueryKey, queryFn: getSettings })
 }
 
-export function useSettingsLoadFeedback() {
+export function useSettingsLoadFeedback(): void {
   const settingsQuery = useSettingsQuery()
   watch(
     () => settingsQuery.error.value,
@@ -33,7 +39,7 @@ export function useSettingsLoadFeedback() {
 export function useSettingField<K extends keyof Settings, D = Settings[K]>(
   key: K,
   options: SettingFieldOptions<K, D>,
-) {
+): SettingField<D> {
   const queryClient = useQueryClient()
   const settingsQuery = useSettingsQuery()
   const value = ref(options.initialValue) as Ref<D>
@@ -70,7 +76,7 @@ export function useSettingField<K extends keyof Settings, D = Settings[K]>(
     { immediate: true },
   )
 
-  function save() {
+  function save(): void {
     const validationMessage = options.validate?.(value.value)
     if (validationMessage) {
       toast.warning(`${options.label}未保存`, { description: validationMessage })

@@ -3,7 +3,7 @@ import { toast } from '@ui/toast'
 import type { ArtworkSource } from '../artworks/artwork-source'
 import type { FavoriteState } from './favorites-api'
 
-export function notifyFavoriteUpdate(state: FavoriteState, source: ArtworkSource = 'pixiv') {
+export function notifyFavoriteUpdate(state: FavoriteState, source: ArtworkSource = 'pixiv'): void {
   const title = state.isFavorite ? '已收藏' : '已取消收藏'
   if (source === 'pixiv' && !state.pixivSynced) {
     toast.warning(`${title}（仅本地）`, {
