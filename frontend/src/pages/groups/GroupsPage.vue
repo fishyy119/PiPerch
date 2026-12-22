@@ -30,6 +30,7 @@ import { toast } from '@ui/toast'
 
 import GroupCard from './GroupCard.vue'
 import GroupEditorDialog from './GroupEditorDialog.vue'
+import GroupStatisticsCard from './GroupStatisticsCard.vue'
 
 const queryClient = useQueryClient()
 const groupsQuery = useQuery({ queryKey: groupQueryKeys.list(), queryFn: listGroups })
@@ -214,6 +215,8 @@ async function applyFavoriteSync() {
         还没有本地分组，可在上方创建第一个分组。
       </Card>
     </section>
+
+    <GroupStatisticsCard v-if="groupsQuery.data.value?.length" :groups="groupsQuery.data.value" />
   </div>
 
   <GroupEditorDialog

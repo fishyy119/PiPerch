@@ -18,7 +18,18 @@ from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
 from . import __version__
-from .api import authors, discovery, downloads, fanbox_images, favorites, gallery, groups, pixiv_images, settings
+from .api import (
+    authors,
+    discovery,
+    downloads,
+    fanbox_images,
+    favorites,
+    gallery,
+    groups,
+    pixiv_images,
+    settings,
+    statistics,
+)
 from .api.models import ErrorBody, ErrorResponse, HealthResponse
 from .application.control import AppControl
 from .application.lifecycle import lifespan
@@ -110,6 +121,7 @@ def create_app(paths: AppPaths | None = None, control: AppControl | None = None)
     application.include_router(downloads.events_router, prefix="/api")
     application.include_router(favorites.router, prefix="/api")
     application.include_router(groups.router, prefix="/api")
+    application.include_router(statistics.router, prefix="/api")
     application.include_router(gallery.router, prefix="/api")
 
     @application.get("/{full_path:path}", include_in_schema=False)

@@ -11,7 +11,13 @@ from anyio import to_thread
 from piperch.database import Database, run_migrations
 from piperch.fanbox import FanboxClient
 from piperch.pixiv import PixivClient
-from piperch.repositories import ArtworkGroupRepository, ArtworkRepository, DownloadRepository, FavoriteRepository
+from piperch.repositories import (
+    ArtworkGroupRepository,
+    ArtworkRepository,
+    DownloadRepository,
+    FavoriteRepository,
+    StatisticsRepository,
+)
 from piperch.services.downloads import ArtworkDownloadCommitService, ArtworkDownloadService, DownloadSupervisor
 from piperch.services.events import AppEventBroker
 from piperch.services.favorite_sync import FavoriteSyncService
@@ -92,6 +98,7 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
     favorite_repository = FavoriteRepository(database)
     favorite_sync_service = FavoriteSyncService(favorite_repository, pixiv)
     group_repository = ArtworkGroupRepository(database)
+    statistics_repository = StatisticsRepository(database)
     download_repository = DownloadRepository(database)
     events = AppEventBroker()
     thumbnail_cache = ArtworkThumbnailCache(paths)
@@ -149,6 +156,7 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
         favorites=favorite_repository,
         favorite_sync=favorite_sync_service,
         groups=group_repository,
+        statistics=statistics_repository,
         downloads=download_repository,
         download_commits=download_commit_service,
         pixiv=pixiv,

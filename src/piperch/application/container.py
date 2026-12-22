@@ -8,7 +8,13 @@ if TYPE_CHECKING:
     from piperch.fanbox import FanboxClient
     from piperch.paths import AppPaths
     from piperch.pixiv import PixivClient
-    from piperch.repositories import ArtworkGroupRepository, ArtworkRepository, DownloadRepository, FavoriteRepository
+    from piperch.repositories import (
+        ArtworkGroupRepository,
+        ArtworkRepository,
+        DownloadRepository,
+        FavoriteRepository,
+        StatisticsRepository,
+    )
     from piperch.services.downloads import (
         ArtworkDownloadCommitService,
         DownloadSupervisor,
@@ -31,6 +37,7 @@ class AppContainer:
     favorites: FavoriteRepository
     favorite_sync: FavoriteSyncService
     groups: ArtworkGroupRepository
+    statistics: StatisticsRepository
     downloads: DownloadRepository
     download_commits: ArtworkDownloadCommitService
     pixiv: PixivClient

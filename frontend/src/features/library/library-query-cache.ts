@@ -20,6 +20,10 @@ export const groupQueryKeys = {
   list: () => ['groups', 'list'] as const,
 }
 
+export const statisticsQueryKeys = {
+  groupCombinations: () => ['statistics', 'group-combinations'] as const,
+}
+
 export function updateArtworkDetail(
   queryClient: QueryClient,
   artworkId: number,
@@ -52,9 +56,13 @@ export function invalidateArtworkImages(queryClient: QueryClient, artworkIds: re
   })
 }
 
-export async function invalidateArtworkGroupData(queryClient: QueryClient) {
+export async function invalidateGroupQueries(queryClient: QueryClient) {
   await Promise.all([
-    invalidateArtworkData(queryClient),
     queryClient.invalidateQueries({ queryKey: groupQueryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: statisticsQueryKeys.groupCombinations() }),
   ])
+}
+
+export async function invalidateArtworkGroupData(queryClient: QueryClient) {
+  await Promise.all([invalidateArtworkData(queryClient), invalidateGroupQueries(queryClient)])
 }

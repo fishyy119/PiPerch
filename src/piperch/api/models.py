@@ -455,6 +455,11 @@ class ArtworkGroupResponse(ArtworkGroupRecordResponse):
     cover_artwork_id: int | None
 
 
+class ArtworkGroupCombinationResponse(ApiModel):
+    group_ids: list[int]
+    artwork_count: int
+
+
 class FavoriteStateRequest(ApiModel):
     is_favorite: bool
 
