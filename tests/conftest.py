@@ -28,5 +28,5 @@ def app_client(app_paths: AppPaths) -> Generator[tuple[ApiTestClient, AppContain
         container = cast("AppContainer", app.state.container)
         # API 契约测试手动驱动任务状态，避免后台领取同一任务并发起真实网络请求。
         assert client.portal is not None
-        client.portal.call(container.supervisor.stop)
+        client.portal.call(container.services.supervisor.stop)
         yield cast("ApiTestClient", client), container

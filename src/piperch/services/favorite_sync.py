@@ -13,9 +13,9 @@ from piperch.errors import ConflictError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from piperch.database.dao import FavoriteDAO
     from piperch.domain.favorites import FavoriteSyncDiff, FavoriteSyncResult
-    from piperch.pixiv import PixivClient
-    from piperch.repositories import FavoriteRepository
+    from piperch.platforms.pixiv import PixivClient
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +27,7 @@ class FavoriteSyncPlan:
 class FavoriteSyncService:
     def __init__(
         self,
-        favorites: FavoriteRepository,
+        favorites: FavoriteDAO,
         pixiv: PixivClient,
         *,
         plan_ttl_seconds: int = 600,

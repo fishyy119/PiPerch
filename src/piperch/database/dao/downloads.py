@@ -6,12 +6,12 @@ from uuid import uuid4
 
 from sqlalchemy import and_, exists, func, insert, select, update
 
-from piperch.database.tables import download_items, download_jobs
 from piperch.domain.downloads import DownloadItemRecord, DownloadJobDetail, DownloadJobSummary, ItemState, JobState
 from piperch.domain.sources import ArtworkSource
 from piperch.errors import ConflictError, NotFoundError
 from piperch.utils.datetime import utc_now_text
 
+from ..tables import download_items, download_jobs
 from ._rows import integer, optional_integer, optional_string, string
 
 if TYPE_CHECKING:
@@ -19,10 +19,10 @@ if TYPE_CHECKING:
 
     from sqlalchemy.engine import Connection, RowMapping
 
-    from piperch.database import Database
+    from .. import Database
 
 
-class DownloadRepository:
+class DownloadDAO:
     def __init__(self, database: Database) -> None:
         self._database = database
 

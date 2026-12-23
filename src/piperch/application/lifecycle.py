@@ -9,15 +9,15 @@ from typing import TYPE_CHECKING
 from anyio import to_thread
 
 from piperch.database import Database, run_migrations
-from piperch.fanbox import FanboxClient
-from piperch.pixiv import PixivClient
-from piperch.repositories import (
-    ArtworkGroupRepository,
-    ArtworkRepository,
-    DownloadRepository,
-    FavoriteRepository,
-    StatisticsRepository,
+from piperch.database.dao import (
+    ArtworkDAO,
+    ArtworkGroupDAO,
+    DownloadDAO,
+    FavoriteDAO,
+    StatisticsDAO,
 )
+from piperch.platforms.fanbox import FanboxClient
+from piperch.platforms.pixiv import PixivClient
 from piperch.services.downloads import ArtworkDownloadCommitService, ArtworkDownloadService, DownloadSupervisor
 from piperch.services.events import AppEventBroker
 from piperch.services.favorite_sync import FavoriteSyncService
@@ -31,7 +31,7 @@ from piperch.services.thumbnails import ArtworkThumbnailCache
 from piperch.services.ugoira import UgoiraAnimationCache
 from piperch.settings import SettingsManager
 
-from .container import AppContainer
+from .container import AppContainer, DAOs, Platforms, Services
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable
@@ -92,14 +92,19 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
     settings_manager = SettingsManager(paths.settings, paths.default_library)
     settings_manager.initialize()
     current_settings = settings_manager.get()
-    pixiv = PixivClient(proxy_url=current_settings.proxy_url)
-    fanbox = FanboxClient(proxy_url=current_settings.proxy_url)
-    artwork_repository = ArtworkRepository(database)
-    favorite_repository = FavoriteRepository(database)
-    favorite_sync_service = FavoriteSyncService(favorite_repository, pixiv)
-    group_repository = ArtworkGroupRepository(database)
-    statistics_repository = StatisticsRepository(database)
-    download_repository = DownloadRepository(database)
+
+    platforms = Platforms(
+        pixiv=PixivClient(proxy_url=current_settings.proxy_url),
+        fanbox=FanboxClient(proxy_url=current_settings.proxy_url),
+    )
+    dao = DAOs(
+        artworks=ArtworkDAO(database),
+        favorites=FavoriteDAO(database),
+        groups=ArtworkGroupDAO(database),
+        statistics=StatisticsDAO(database),
+        downloads=DownloadDAO(database),
+    )
+
     events = AppEventBroker()
     thumbnail_cache = ArtworkThumbnailCache(paths)
     animation_cache = UgoiraAnimationCache(paths)
@@ -107,30 +112,30 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
     library_commits = LibraryCommitCoordinator(events)
     download_commit_service = ArtworkDownloadCommitService(
         database,
-        artwork_repository,
-        favorite_repository,
-        group_repository,
+        dao.artworks,
+        dao.favorites,
+        dao.groups,
         tag_search_index,
         library_commits=library_commits,
     )
     download_service = ArtworkDownloadService(
         paths,
         settings_manager,
-        artwork_repository,
-        pixiv,
+        dao.artworks,
+        platforms.pixiv,
         download_commit_service,
-        favorite_repository,
+        dao.favorites,
         thumbnail_cache,
         library_files,
-        fanbox=fanbox,
+        fanbox=platforms.fanbox,
         animations=animation_cache,
     )
-    supervisor = DownloadSupervisor(download_repository, download_service, events, settings_manager)
+    supervisor = DownloadSupervisor(dao.downloads, download_service, events, settings_manager)
     mutation_lock = Lock()
     library_service = LibraryService(
         paths,
         settings_manager,
-        artwork_repository,
+        dao.artworks,
         thumbnail_cache,
         mutation_lock,
         library_files,
@@ -140,41 +145,39 @@ async def lifespan(app: FastAPI, *, paths: AppPaths, control: AppControl) -> Asy
     storage_service = StorageMigrationService(
         paths,
         settings_manager,
-        download_repository,
+        dao.downloads,
         supervisor,
         control,
         mutation_lock,
     )
-    storage_service.recover()
-    settings_manager.get().library_root.mkdir(parents=True, exist_ok=True)
-    library_service.recover_pending_deletes()
-    container = AppContainer(
-        paths=paths,
-        database=database,
-        settings=settings_manager,
-        artworks=artwork_repository,
-        favorites=favorite_repository,
-        favorite_sync=favorite_sync_service,
-        groups=group_repository,
-        statistics=statistics_repository,
-        downloads=download_repository,
+    services = Services(
+        favorite_sync=FavoriteSyncService(dao.favorites, platforms.pixiv),
         download_commits=download_commit_service,
-        pixiv=pixiv,
-        fanbox=fanbox,
         supervisor=supervisor,
         events=events,
         library=library_service,
         thumbnails=thumbnail_cache,
         animations=animation_cache,
         storage=storage_service,
+    )
+
+    services.storage.recover()
+    settings_manager.get().library_root.mkdir(parents=True, exist_ok=True)
+    services.library.recover_pending_deletes()
+    app.state.container = AppContainer(
+        paths=paths,
+        database=database,
+        settings=settings_manager,
+        dao=dao,
+        platforms=platforms,
+        services=services,
         instance_id=control.instance_id,
     )
-    app.state.container = container
     try:
         await to_thread.run_sync(tag_search_index.synchronize)
         await to_thread.run_sync(backfill_media_dimensions, database, settings_manager.get().library_root)
-        await to_thread.run_sync(artwork_repository.initialize_related_artwork_baselines)
-        await supervisor.start()
+        await to_thread.run_sync(dao.artworks.initialize_related_artwork_baselines)
+        await services.supervisor.start()
         yield
     finally:
-        await shutdown_resources(supervisor, pixiv, database, fanbox=fanbox)
+        await shutdown_resources(services.supervisor, platforms.pixiv, database, fanbox=platforms.fanbox)

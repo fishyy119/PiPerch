@@ -9,7 +9,7 @@ from piperch.application.lifecycle import shutdown_resources
 
 if TYPE_CHECKING:
     from piperch.database import Database
-    from piperch.pixiv import PixivClient
+    from piperch.platforms.pixiv import PixivClient
     from piperch.services.downloads import DownloadSupervisor
 
 

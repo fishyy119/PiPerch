@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Unpack, cast
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
-from piperch.database.tables import artwork_group_items, artwork_groups, artworks
 from piperch.domain.groups import (
     MAX_ARTWORK_GROUPS,
     ArtworkGroup,
@@ -15,6 +14,7 @@ from piperch.domain.groups import (
 from piperch.errors import AppError, ConflictError, NotFoundError
 from piperch.utils.datetime import utc_now_text
 
+from ..tables import artwork_group_items, artwork_groups, artworks
 from ._rows import integer as _integer
 from ._rows import optional_integer as _optional_integer
 from ._rows import optional_string as _optional_string
@@ -25,11 +25,12 @@ if TYPE_CHECKING:
 
     from sqlalchemy.engine import Connection, MappingResult, RowMapping
 
-    from piperch.database import Database
     from piperch.domain.groups import ArtworkGroupChanges
 
+    from .. import Database
 
-class ArtworkGroupRepository:
+
+class ArtworkGroupDAO:
     def __init__(self, database: Database) -> None:
         self._database = database
 

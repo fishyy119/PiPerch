@@ -16,7 +16,8 @@ from anyio import to_thread
 from PIL import Image
 
 from piperch.errors import UpstreamError
-from piperch.utils.http_client import HttpClientLifecycle
+
+from ..http_client import HttpClientLifecycle
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator

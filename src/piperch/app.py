@@ -6,38 +6,22 @@ from functools import partial
 from importlib.resources import files
 from mimetypes import guess_type
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import text
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
 from . import __version__
-from .api import (
-    authors,
-    discovery,
-    downloads,
-    fanbox_images,
-    favorites,
-    gallery,
-    groups,
-    pixiv_images,
-    settings,
-    statistics,
-)
-from .api.models import ErrorBody, ErrorResponse, HealthResponse
+from .api.models import ErrorBody, ErrorResponse
+from .api.routers import router
 from .application.control import AppControl
 from .application.lifecycle import lifespan
 from .errors import AppError, NotFoundError
 from .paths import AppPaths
-
-if TYPE_CHECKING:
-    from .application.container import AppContainer
 
 
 def create_app(paths: AppPaths | None = None, control: AppControl | None = None) -> FastAPI:
@@ -105,24 +89,7 @@ def create_app(paths: AppPaths | None = None, control: AppControl | None = None)
             headers=error.headers,
         )
 
-    @application.get("/api/health", response_model=HealthResponse, tags=["health"])
-    def health(request: Request) -> HealthResponse:
-        container: AppContainer = request.app.state.container
-        with container.database.connect() as connection:
-            connection.execute(text("SELECT 1"))
-        return HealthResponse(instance_id=container.instance_id)
-
-    application.include_router(settings.router, prefix="/api")
-    application.include_router(authors.router, prefix="/api")
-    application.include_router(discovery.router, prefix="/api")
-    application.include_router(pixiv_images.router, prefix="/api")
-    application.include_router(fanbox_images.router, prefix="/api")
-    application.include_router(downloads.router, prefix="/api")
-    application.include_router(downloads.events_router, prefix="/api")
-    application.include_router(favorites.router, prefix="/api")
-    application.include_router(groups.router, prefix="/api")
-    application.include_router(statistics.router, prefix="/api")
-    application.include_router(gallery.router, prefix="/api")
+    application.include_router(router, prefix="/api")
 
     @application.get("/{full_path:path}", include_in_schema=False)
     def spa(full_path: str) -> Response:

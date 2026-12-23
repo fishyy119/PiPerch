@@ -15,7 +15,7 @@ from piperch.services.downloads import (
 from piperch.services.events import AppEventBroker
 
 if TYPE_CHECKING:
-    from piperch.repositories import DownloadRepository
+    from piperch.database.dao import DownloadDAO
     from piperch.services.downloads import ArtworkDownloadService
     from piperch.settings import SettingsManager
 
@@ -33,7 +33,7 @@ class StubSettings:
         return self._value
 
 
-class BlockingRepository:
+class BlockingDownloadDAO:
     def __init__(self) -> None:
         self.claimed = False
 
@@ -73,7 +73,7 @@ class BlockingDownloadService:
         return ItemState.SUCCEEDED
 
 
-class ConcurrentRepository:
+class ConcurrentDownloadDAO:
     def __init__(self) -> None:
         self.next_item_id = 1
         self.completed = 0
@@ -129,7 +129,7 @@ class ConcurrentDownloadService:
             self.active -= 1
 
 
-class QueuedRepository:
+class QueuedDownloadDAO:
     def __init__(self) -> None:
         self.items = [
             (
@@ -207,10 +207,10 @@ class QueuedDownloadService:
 
 @pytest.mark.asyncio
 async def test_stop_cancels_an_active_download() -> None:
-    repository = BlockingRepository()
+    downloads = BlockingDownloadDAO()
     service = BlockingDownloadService()
     supervisor = DownloadSupervisor(
-        cast("DownloadRepository", repository),
+        cast("DownloadDAO", downloads),
         cast("ArtworkDownloadService", service),
         AppEventBroker(),
         cast("SettingsManager", StubSettings(1)),
@@ -226,10 +226,10 @@ async def test_stop_cancels_an_active_download() -> None:
 
 @pytest.mark.asyncio
 async def test_supervisor_limits_concurrent_artworks() -> None:
-    repository = ConcurrentRepository()
+    downloads = ConcurrentDownloadDAO()
     service = ConcurrentDownloadService()
     supervisor = DownloadSupervisor(
-        cast("DownloadRepository", repository),
+        cast("DownloadDAO", downloads),
         cast("ArtworkDownloadService", service),
         AppEventBroker(),
         cast("SettingsManager", StubSettings(2)),
@@ -240,21 +240,21 @@ async def test_supervisor_limits_concurrent_artworks() -> None:
     assert service.maximum_active == 2
     service.release.set()
     for _ in range(100):
-        if repository.completed == 3:
+        if downloads.completed == 3:
             break
         await asyncio.sleep(0.01)
     await supervisor.stop()
 
-    assert repository.completed == 3
+    assert downloads.completed == 3
     assert service.maximum_active == 2
 
 
 @pytest.mark.asyncio
 async def test_cancelled_job_releases_slot_for_next_job() -> None:
-    repository = QueuedRepository()
+    downloads = QueuedDownloadDAO()
     service = QueuedDownloadService()
     supervisor = DownloadSupervisor(
-        cast("DownloadRepository", repository),
+        cast("DownloadDAO", downloads),
         cast("ArtworkDownloadService", service),
         AppEventBroker(),
         cast("SettingsManager", StubSettings(1)),
@@ -266,5 +266,5 @@ async def test_cancelled_job_releases_slot_for_next_job() -> None:
     await asyncio.wait_for(service.second_started.wait(), timeout=1)
     await supervisor.stop()
 
-    assert repository.completed[1] is ItemState.CANCELLED
+    assert downloads.completed[1] is ItemState.CANCELLED
     assert not service.first_cancelled_by_task

@@ -3,16 +3,15 @@ from __future__ import annotations
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from fastapi import Path as PathParameter
 
-from piperch.application.container import AppContainer
 from piperch.domain.bookmarks import BookmarkFolderReference, BookmarkVisibility
 from piperch.domain.sources import ArtworkSource
 from piperch.errors import UpstreamError
 
-from .dependencies import get_container
-from .models import (
+from ..dependencies import ArtworksDep, FavoritesDep, FavoriteSyncDep, PixivDep, SettingsDep, SettingsManagerDep
+from ..models import (
     FavoriteStateRequest,
     FavoriteStateResponse,
     FavoriteSyncPlanResponse,
@@ -24,17 +23,18 @@ router = APIRouter(tags=["favorites"])
 
 @router.post("/favorite-sync-plans", response_model=FavoriteSyncPlanResponse)
 async def create_favorite_sync_plan(
-    container: AppContainer = Depends(get_container),
+    settings: SettingsDep,
+    pixiv: PixivDep,
+    favorite_sync: FavoriteSyncDep,
 ) -> FavoriteSyncPlanResponse:
-    settings = await to_thread.run_sync(container.settings.get)
-    artwork_ids = await container.pixiv.list_bookmark_artwork_ids(
+    artwork_ids = await pixiv.list_bookmark_artwork_ids(
         [
             BookmarkFolderReference(BookmarkVisibility.PUBLIC, None),
             BookmarkFolderReference(BookmarkVisibility.PRIVATE, None),
         ],
         settings.pixiv_cookie,
     )
-    plan = await container.favorite_sync.create_plan(artwork_ids, settings.pixiv_cookie)
+    plan = await favorite_sync.create_plan(artwork_ids, settings.pixiv_cookie)
     diff = plan.diff
     return FavoriteSyncPlanResponse(
         plan_id=str(plan.plan_id),
@@ -54,25 +54,28 @@ async def create_favorite_sync_plan(
     response_model=FavoriteSyncResultResponse,
 )
 async def apply_favorite_sync_plan(
+    favorite_sync: FavoriteSyncDep,
     plan_id: UUID = PathParameter(),
-    container: AppContainer = Depends(get_container),
 ) -> FavoriteSyncResultResponse:
-    result = await to_thread.run_sync(lambda: container.favorite_sync.apply_plan(plan_id))
+    result = await to_thread.run_sync(lambda: favorite_sync.apply_plan(plan_id))
     return FavoriteSyncResultResponse(added=result.added, removed=result.removed)
 
 
 @router.put("/artworks/{artwork_id}/favorite", response_model=FavoriteStateResponse)
 async def replace_favorite_state(
     request: FavoriteStateRequest,
+    settings_manager: SettingsManagerDep,
+    artworks: ArtworksDep,
+    favorites: FavoritesDep,
+    pixiv: PixivDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> FavoriteStateResponse:
-    detail = await to_thread.run_sync(container.artworks.get_detail, artwork_id)
+    detail = await to_thread.run_sync(artworks.get_detail, artwork_id)
     pixiv_synced = False
     if detail.summary.source is ArtworkSource.PIXIV:
-        settings = await to_thread.run_sync(container.settings.get)
+        settings = await to_thread.run_sync(settings_manager.get)
         try:
-            await container.pixiv.sync_bookmark_state(
+            await pixiv.sync_bookmark_state(
                 detail.summary.remote_id,
                 request.is_favorite,
                 settings.pixiv_cookie,
@@ -82,7 +85,7 @@ async def replace_favorite_state(
             if error.code != "pixiv_artwork_not_found":
                 raise
     state = await to_thread.run_sync(
-        lambda: container.favorites.replace_state(
+        lambda: favorites.replace_state(
             artwork_id,
             is_favorite=request.is_favorite,
         )

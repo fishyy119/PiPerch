@@ -4,15 +4,15 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import String, func, select, type_coerce
 
-from piperch.database.tables import artwork_group_items
 from piperch.domain.statistics import ArtworkGroupCombination
 
+from ..tables import artwork_group_items
+
 if TYPE_CHECKING:
-    from piperch.database import Database
+    from .. import Database
 
 
-# TODO: Repo?
-class StatisticsRepository:
+class StatisticsDAO:
     def __init__(self, database: Database) -> None:
         self._database = database
 

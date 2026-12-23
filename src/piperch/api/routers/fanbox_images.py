@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 
-from piperch.application.container import AppContainer
-
-from .dependencies import get_container
-from .request_tasks import run_until_disconnect
+from ..dependencies import FanboxDep
+from ..request_tasks import run_until_disconnect
 
 router = APIRouter(prefix="/fanbox-images", tags=["fanbox"])
 
@@ -20,9 +18,9 @@ def proxied_image_url(url: str | None) -> str | None:
 async def get_fanbox_image(
     url: str,
     request: Request,
-    container: AppContainer = Depends(get_container),
+    fanbox: FanboxDep,
 ) -> Response:
-    content, media_type = await run_until_disconnect(request, container.fanbox.fetch_thumbnail(url))
+    content, media_type = await run_until_disconnect(request, fanbox.fetch_thumbnail(url))
     return Response(
         content=content,
         media_type=media_type,

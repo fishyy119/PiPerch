@@ -5,16 +5,16 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from piperch.database import Database
-    from piperch.fanbox import FanboxClient
-    from piperch.paths import AppPaths
-    from piperch.pixiv import PixivClient
-    from piperch.repositories import (
-        ArtworkGroupRepository,
-        ArtworkRepository,
-        DownloadRepository,
-        FavoriteRepository,
-        StatisticsRepository,
+    from piperch.database.dao import (
+        ArtworkDAO,
+        ArtworkGroupDAO,
+        DownloadDAO,
+        FavoriteDAO,
+        StatisticsDAO,
     )
+    from piperch.paths import AppPaths
+    from piperch.platforms.fanbox import FanboxClient
+    from piperch.platforms.pixiv import PixivClient
     from piperch.services.downloads import (
         ArtworkDownloadCommitService,
         DownloadSupervisor,
@@ -29,23 +29,38 @@ if TYPE_CHECKING:
 
 
 @dataclass(slots=True)
-class AppContainer:
-    paths: AppPaths
-    database: Database
-    settings: SettingsManager
-    artworks: ArtworkRepository
-    favorites: FavoriteRepository
-    favorite_sync: FavoriteSyncService
-    groups: ArtworkGroupRepository
-    statistics: StatisticsRepository
-    downloads: DownloadRepository
-    download_commits: ArtworkDownloadCommitService
+class DAOs:
+    artworks: ArtworkDAO
+    favorites: FavoriteDAO
+    groups: ArtworkGroupDAO
+    statistics: StatisticsDAO
+    downloads: DownloadDAO
+
+
+@dataclass(slots=True)
+class Platforms:
     pixiv: PixivClient
     fanbox: FanboxClient
+
+
+@dataclass(slots=True)
+class Services:
+    favorite_sync: FavoriteSyncService
+    download_commits: ArtworkDownloadCommitService
     supervisor: DownloadSupervisor
     events: AppEventBroker
     library: LibraryService
     thumbnails: ArtworkThumbnailCache
     animations: UgoiraAnimationCache
     storage: StorageMigrationService
+
+
+@dataclass(slots=True)
+class AppContainer:
+    paths: AppPaths
+    database: Database
+    settings: SettingsManager
+    dao: DAOs
+    platforms: Platforms
+    services: Services
     instance_id: str

@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from piperch.database.dao import ArtworkDAO
     from piperch.paths import AppPaths
-    from piperch.repositories import ArtworkRepository
     from piperch.settings import SettingsManager
 
     from .library_commits import LibraryCommitCoordinator
@@ -34,7 +34,7 @@ class LibraryService:
         self,
         paths: AppPaths,
         settings: SettingsManager,
-        artworks: ArtworkRepository,
+        artworks: ArtworkDAO,
         thumbnails: ArtworkThumbnailCache | None = None,
         mutation_lock: Lock | None = None,
         files: LibraryFileOperations | None = None,

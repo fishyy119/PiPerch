@@ -10,10 +10,11 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from piperch.database import Database
+    from piperch.database.dao import ArtworkDAO, ArtworkGroupDAO, FavoriteDAO
     from piperch.domain.artworks import MediaRecord, RemoteArtwork
-    from piperch.repositories import ArtworkGroupRepository, ArtworkRepository, FavoriteRepository
-    from piperch.services.library_commits import LibraryCommitCoordinator
-    from piperch.services.tag_search import TagSearchIndex
+
+    from ..library_commits import LibraryCommitCoordinator
+    from ..tag_search import TagSearchIndex
 
 
 class ArtworkDownloadCommitService:
@@ -22,9 +23,9 @@ class ArtworkDownloadCommitService:
     def __init__(
         self,
         database: Database,
-        artworks: ArtworkRepository,
-        favorites: FavoriteRepository,
-        groups: ArtworkGroupRepository,
+        artworks: ArtworkDAO,
+        favorites: FavoriteDAO,
+        groups: ArtworkGroupDAO,
         tag_search: TagSearchIndex,
         *,
         library_commits: LibraryCommitCoordinator,

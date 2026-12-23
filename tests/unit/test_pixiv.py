@@ -8,7 +8,7 @@ from tests.support import mock_get_requests
 
 from piperch.domain.bookmarks import BookmarkFolderKind, BookmarkFolderReference, BookmarkVisibility
 from piperch.errors import UpstreamError
-from piperch.pixiv import PixivClient, parse_artwork_ids, parse_pixiv_user_id
+from piperch.platforms.pixiv import PixivClient, parse_artwork_ids, parse_pixiv_user_id
 
 if TYPE_CHECKING:
     from pytest import MonkeyPatch
@@ -227,7 +227,7 @@ async def test_cookie_validation_retries_rate_limit_and_respects_retry_after(
     async def record_delay(seconds: float) -> None:
         delays.append(seconds)
 
-    monkeypatch.setattr("piperch.pixiv.transport.asyncio.sleep", record_delay)
+    monkeypatch.setattr("piperch.platforms.pixiv.transport.asyncio.sleep", record_delay)
     with mock_get_requests() as router:
         route = router.get(
             "https://www.pixiv.net/ajax/user/extra",

@@ -7,9 +7,9 @@ import pytest
 
 from piperch.application.control import AppControl
 from piperch.database import Database, run_migrations
+from piperch.database.dao import DownloadDAO
 from piperch.domain.downloads import JobState
 from piperch.paths import AppPaths
-from piperch.repositories import DownloadRepository
 from piperch.services.library_files import LibraryFileOperations
 from piperch.services.storage import StorageMigrationJournal, StorageMigrationService
 from piperch.settings import SettingsManager
@@ -34,7 +34,7 @@ def _storage(
     AppPaths,
     Database,
     SettingsManager,
-    DownloadRepository,
+    DownloadDAO,
     StubSupervisor,
     list[bool],
     StorageMigrationService,
@@ -46,7 +46,7 @@ def _storage(
     settings = SettingsManager(paths.settings, paths.default_library)
     settings.initialize()
     settings.get().library_root.mkdir(parents=True)
-    downloads = DownloadRepository(database)
+    downloads = DownloadDAO(database)
     supervisor = StubSupervisor()
     restarted: list[bool] = []
     service = StorageMigrationService(

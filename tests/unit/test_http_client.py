@@ -5,7 +5,7 @@ import asyncio
 import httpx2
 import pytest
 
-from piperch.utils.http_client import HttpClientLifecycle
+from piperch.platforms.http_client import HttpClientLifecycle
 
 
 @pytest.mark.asyncio

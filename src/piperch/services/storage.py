@@ -19,10 +19,11 @@ from .library_files import LIBRARY_WORKSPACE_NAME
 
 if TYPE_CHECKING:
     from piperch.application.control import AppControl
+    from piperch.database.dao import DownloadDAO
     from piperch.paths import AppPaths
-    from piperch.repositories import DownloadRepository
-    from piperch.services.downloads import DownloadSupervisor
     from piperch.settings import SettingsManager
+
+    from .downloads import DownloadSupervisor
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ class StorageMigrationService:
         self,
         paths: AppPaths,
         settings: SettingsManager,
-        downloads: DownloadRepository,
+        downloads: DownloadDAO,
         supervisor: DownloadSupervisor,
         control: AppControl,
         mutation_lock: Lock,

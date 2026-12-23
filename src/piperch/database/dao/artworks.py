@@ -6,19 +6,6 @@ from typing import TYPE_CHECKING, ClassVar, Literal, cast
 
 from sqlalchemy import Select, and_, case, delete, func, insert, literal, or_, select, update
 
-from piperch.database.tables import (
-    artwork_group_items,
-    artwork_groups,
-    artwork_tags,
-    artworks,
-    authors,
-    favorite_artworks,
-    media_files,
-    series,
-    tag_search_cache,
-    tags,
-    ugoira_frames,
-)
 from piperch.domain.artworks import (
     ArtworkDetail,
     ArtworkImageSummary,
@@ -43,6 +30,19 @@ from piperch.domain.sources import ArtworkSource
 from piperch.errors import NotFoundError
 from piperch.utils.text import normalize_search_text
 
+from ..tables import (
+    artwork_group_items,
+    artwork_groups,
+    artwork_tags,
+    artworks,
+    authors,
+    favorite_artworks,
+    media_files,
+    series,
+    tag_search_cache,
+    tags,
+    ugoira_frames,
+)
 from ._rows import (
     integer as _integer,
 )
@@ -63,13 +63,13 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import Connection, RowMapping
     from sqlalchemy.sql.elements import ColumnElement
 
-    from piperch.database import Database
+    from .. import Database
 
 
 logger = logging.getLogger(__name__)
 
 
-class ArtworkRepository:
+class ArtworkDAO:
     _RANDOM_MODULUS: ClassVar[int] = 2_147_483_647
     _SORT_COLUMNS: ClassVar[dict[str, ColumnElement[object]]] = {
         "downloadedAt": artworks.c.downloaded_at,

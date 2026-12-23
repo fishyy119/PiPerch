@@ -19,19 +19,20 @@ from piperch.domain.downloads import ItemState
 from piperch.domain.groups import validate_imported_group_names
 from piperch.domain.sources import ArtworkSource, artwork_directory
 from piperch.errors import AppError, UpstreamError
-from piperch.services.library_files import LibraryFileOperations
-from piperch.services.media_metadata import image_dimensions, ugoira_dimensions
-from piperch.services.thumbnails import ArtworkThumbnailCache
-from piperch.services.ugoira import UgoiraAnimationCache
+
+from ..library_files import LibraryFileOperations
+from ..media_metadata import image_dimensions, ugoira_dimensions
+from ..thumbnails import ArtworkThumbnailCache
+from ..ugoira import UgoiraAnimationCache
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from piperch.database.dao import ArtworkDAO, FavoriteDAO
     from piperch.domain.artworks import UgoiraFrame
-    from piperch.fanbox import FanboxClient
     from piperch.paths import AppPaths
-    from piperch.pixiv import PixivClient
-    from piperch.repositories import ArtworkRepository, FavoriteRepository
+    from piperch.platforms.fanbox import FanboxClient
+    from piperch.platforms.pixiv import PixivClient
     from piperch.settings import SettingsManager
 
     from .cancellation import DownloadCancellation
@@ -46,10 +47,10 @@ class ArtworkDownloadService:
         self,
         paths: AppPaths,
         settings: SettingsManager,
-        artworks: ArtworkRepository,
+        artworks: ArtworkDAO,
         pixiv: PixivClient,
         commits: ArtworkDownloadCommitService,
-        favorites: FavoriteRepository,
+        favorites: FavoriteDAO,
         thumbnails: ArtworkThumbnailCache | None = None,
         files: LibraryFileOperations | None = None,
         *,

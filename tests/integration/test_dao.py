@@ -7,18 +7,18 @@ import pytest
 from anyio import to_thread
 
 from piperch.database import Database, run_migrations
+from piperch.database.dao import (
+    ArtworkDAO,
+    ArtworkGroupDAO,
+    DownloadDAO,
+    FavoriteDAO,
+)
 from piperch.database.tables import tag_search_cache
 from piperch.domain.artworks import ArtworkType, MediaRecord, RemoteArtwork
 from piperch.domain.bookmarks import RemoteBookmarkReference
 from piperch.domain.downloads import ItemState
 from piperch.domain.sources import ArtworkSource
 from piperch.paths import AppPaths
-from piperch.repositories import (
-    ArtworkGroupRepository,
-    ArtworkRepository,
-    DownloadRepository,
-    FavoriteRepository,
-)
 from piperch.services.downloads import ArtworkDownloadCommitService
 from piperch.services.events import AppEventBroker
 from piperch.services.library import LibraryService
@@ -55,7 +55,7 @@ def _artwork(artwork_id: int, tags: tuple[str, ...]) -> RemoteArtwork:
     )
 
 
-def _repositories(
+def _daos(
     tmp_path: Path,
     *,
     library_commits: LibraryCommitCoordinator | None = None,
@@ -63,26 +63,26 @@ def _repositories(
     AppPaths,
     Database,
     SettingsManager,
-    ArtworkRepository,
+    ArtworkDAO,
     ArtworkDownloadCommitService,
-    DownloadRepository,
+    DownloadDAO,
 ]:
-    paths = AppPaths.from_data_dir(tmp_path / "repository")
+    paths = AppPaths.from_data_dir(tmp_path / "dao")
     paths.ensure_directories()
     run_migrations(paths)
     database = Database(paths.database)
     settings = SettingsManager(paths.settings, paths.default_library)
     settings.initialize()
-    artworks = ArtworkRepository(database)
+    artworks = ArtworkDAO(database)
     commits = ArtworkDownloadCommitService(
         database,
         artworks,
-        FavoriteRepository(database),
-        ArtworkGroupRepository(database),
+        FavoriteDAO(database),
+        ArtworkGroupDAO(database),
         TagSearchIndex(database),
         library_commits=library_commits or LibraryCommitCoordinator(AppEventBroker()),
     )
-    return paths, database, settings, artworks, commits, DownloadRepository(database)
+    return paths, database, settings, artworks, commits, DownloadDAO(database)
 
 
 @pytest.mark.asyncio
@@ -92,7 +92,7 @@ async def test_library_events_follow_commits_when_artwork_is_restored_during_del
 ) -> None:
     events = AppEventBroker()
     library_commits = LibraryCommitCoordinator(events)
-    paths, database, settings, artworks, commits, _ = _repositories(tmp_path, library_commits=library_commits)
+    paths, database, settings, artworks, commits, _ = _daos(tmp_path, library_commits=library_commits)
     thumbnails = ArtworkThumbnailCache(paths)
     library = LibraryService(paths, settings, artworks, thumbnails, library_commits=library_commits)
     artwork = _artwork(123, ())
@@ -131,7 +131,7 @@ async def test_library_events_follow_commits_when_artwork_is_restored_during_del
 
 
 def test_gallery_multi_value_filters_apply_selected_match_modes(tmp_path: Path) -> None:
-    _, database, _, artworks, commits, _ = _repositories(tmp_path)
+    _, database, _, artworks, commits, _ = _daos(tmp_path)
     try:
         commits.commit(
             _artwork(1, ("风景", "蓝天")),
@@ -148,7 +148,7 @@ def test_gallery_multi_value_filters_apply_selected_match_modes(tmp_path: Path) 
         available_tags = {tag.name: tag.tag_id for tag in artworks.list_tags("", 50)}
         tag_ids = (available_tags["风景"], available_tags["蓝天"])
 
-        groups = ArtworkGroupRepository(database)
+        groups = ArtworkGroupDAO(database)
         first_group = groups.create_group("第一组")
         second_group = groups.create_group("第二组")
         groups.bulk_update_groups((1, 2), add_group_ids=(first_group.group_id,), remove_group_ids=())
@@ -204,7 +204,7 @@ def test_gallery_multi_value_filters_apply_selected_match_modes(tmp_path: Path) 
 
 
 def test_tag_search_cache_supports_incremental_and_startup_sync(tmp_path: Path) -> None:
-    _, database, _, artworks, commits, _ = _repositories(tmp_path)
+    _, database, _, artworks, commits, _ = _daos(tmp_path)
     try:
         commits.commit(
             _artwork(1, ("女戦闘員",)),
@@ -229,14 +229,14 @@ def test_tag_search_cache_supports_incremental_and_startup_sync(tmp_path: Path) 
 
 
 def test_download_commit_initializes_bookmark_state_only_for_new_artwork(tmp_path: Path) -> None:
-    _, database, _, _, commits, _ = _repositories(tmp_path)
+    _, database, _, _, commits, _ = _daos(tmp_path)
     artwork = replace(
         _artwork(101, ()),
         bookmark_data=RemoteBookmarkReference(bookmark_id=9001, private=False),
     )
     media = [MediaRecord("page", "100/101/101_p0.jpg", "image/jpeg", 10, 0)]
-    favorites = FavoriteRepository(database)
-    groups = ArtworkGroupRepository(database)
+    favorites = FavoriteDAO(database)
+    groups = ArtworkGroupDAO(database)
     try:
         local_id = commits.commit(artwork, media, ("Pixiv标签",))
         commits.commit(artwork, media, ("不应覆盖",))
@@ -251,7 +251,7 @@ def test_download_commit_initializes_bookmark_state_only_for_new_artwork(tmp_pat
 
 
 def test_related_artworks_recall_all_relations_and_prefer_rare_tags(tmp_path: Path) -> None:
-    _, database, _, artworks, commits, _ = _repositories(tmp_path)
+    _, database, _, artworks, commits, _ = _daos(tmp_path)
     records = (
         (1, 100, ("常见标签", "稀有标签")),
         (2, 100, ("常见标签",)),
@@ -269,7 +269,7 @@ def test_related_artworks_recall_all_relations_and_prefer_rare_tags(tmp_path: Pa
                 artwork,
                 [MediaRecord("page", f"{author_id}/{remote_id}/{remote_id}_p0.jpg", "image/jpeg", 10, 0)],
             )
-        groups = ArtworkGroupRepository(database)
+        groups = ArtworkGroupDAO(database)
         group = groups.create_group("共同分组")
         groups.bulk_update_groups(
             tuple(local_ids[remote_id] for remote_id in (1, 2, 5)),
@@ -288,8 +288,8 @@ def test_related_artworks_recall_all_relations_and_prefer_rare_tags(tmp_path: Pa
 
 
 def test_same_remote_id_stays_isolated_through_pixiv_sync_and_fanbox_deletion(tmp_path: Path) -> None:
-    paths, database, settings, artworks, commits, _ = _repositories(tmp_path)
-    favorites = FavoriteRepository(database)
+    paths, database, settings, artworks, commits, _ = _daos(tmp_path)
+    favorites = FavoriteDAO(database)
     library = LibraryService(paths, settings, artworks, library_commits=LibraryCommitCoordinator(AppEventBroker()))
     root = settings.get().library_root
     pixiv_path = root / "100/101/101_p0.jpg"
@@ -331,7 +331,7 @@ def test_same_remote_id_stays_isolated_through_pixiv_sync_and_fanbox_deletion(tm
 
 
 def test_download_completeness_requires_every_page(tmp_path: Path) -> None:
-    _, database, settings, artworks, commits, _ = _repositories(tmp_path)
+    _, database, settings, artworks, commits, _ = _daos(tmp_path)
     artwork = replace(
         _artwork(101, ()),
         page_count=2,
@@ -359,7 +359,7 @@ def test_download_completeness_requires_every_page(tmp_path: Path) -> None:
 
 
 def test_delete_metadata_removes_unused_gallery_facets(tmp_path: Path) -> None:
-    _, database, _, artworks, commits, _ = _repositories(tmp_path)
+    _, database, _, artworks, commits, _ = _daos(tmp_path)
     artwork = replace(
         _artwork(101, ("风景",)),
         series_id=200,
@@ -385,7 +385,7 @@ def test_delete_metadata_removes_unused_gallery_facets(tmp_path: Path) -> None:
 
 
 def test_download_job_transitions_and_retry(tmp_path: Path) -> None:
-    _, database, _, _, _, downloads = _repositories(tmp_path)
+    _, database, _, _, _, downloads = _daos(tmp_path)
     try:
         job_id = downloads.create_job([1, 1, 2], "测试任务")
         first = downloads.claim_next()
@@ -421,7 +421,7 @@ def test_download_job_transitions_and_retry(tmp_path: Path) -> None:
 
 def test_interrupted_delete_is_restored_when_metadata_still_exists(tmp_path: Path) -> None:
     library_commits = LibraryCommitCoordinator(AppEventBroker())
-    paths, database, settings, artworks, commits, _ = _repositories(tmp_path, library_commits=library_commits)
+    paths, database, settings, artworks, commits, _ = _daos(tmp_path, library_commits=library_commits)
     source = settings.get().library_root / "100" / "1"
     pending = paths.staging / "delete" / "100" / "1-interrupted"
     try:
@@ -443,7 +443,7 @@ def test_interrupted_delete_is_restored_when_metadata_still_exists(tmp_path: Pat
 
 
 def test_recovery_requeues_download_with_its_source_and_author_context(tmp_path: Path) -> None:
-    _, database, _, _, _, downloads = _repositories(tmp_path)
+    _, database, _, _, _, downloads = _daos(tmp_path)
     try:
         job_id = downloads.create_job([123], "中断任务", ArtworkSource.FANBOX, author_ids={123: 100})
         assert downloads.claim_next() is not None

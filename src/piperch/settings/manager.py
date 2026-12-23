@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 _SETTINGS_OBJECT = TypeAdapter(dict[str, object])
 
 
+# TODO: 评估是否有必要继续维护独立配置json
 class SettingsManager:
     def __init__(self, path: Path, default_library: Path) -> None:
         self._path = path

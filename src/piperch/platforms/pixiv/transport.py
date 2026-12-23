@@ -14,8 +14,8 @@ import httpx2
 from anyio import to_thread
 
 from piperch.errors import UpstreamError
-from piperch.utils.http_client import HttpClientLifecycle
 
+from ..http_client import HttpClientLifecycle
 from .parsing import as_mapping, as_text
 
 if TYPE_CHECKING:

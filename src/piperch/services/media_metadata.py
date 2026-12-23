@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from PIL import ExifTags, Image
 from sqlalchemy import and_, or_, select, update
 
+from piperch.database.dao._rows import integer, optional_string, string
 from piperch.database.tables import media_files, ugoira_frames
-from piperch.repositories._rows import integer, optional_string, string
 
 if TYPE_CHECKING:
     from pathlib import Path

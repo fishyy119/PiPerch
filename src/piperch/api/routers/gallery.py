@@ -5,19 +5,27 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from fastapi import Path as PathParameter
 from fastapi.responses import FileResponse
 from pydantic import Field
 
-from piperch.application.container import AppContainer
 from piperch.domain.artworks import ArtworkType
 from piperch.errors import ConflictError, NotFoundError
 from piperch.services.artwork_links import parse_description_links
 
-from .converters import artwork_detail_response, artwork_image_response, artwork_summary_response
-from .dependencies import get_container
-from .models import (
+from ..converters import artwork_detail_response, artwork_image_response, artwork_summary_response
+from ..dependencies import (
+    AnimationsDep,
+    ArtworksDep,
+    LibraryDep,
+    PixivDep,
+    SettingsDep,
+    SettingsManagerDep,
+    StorageDep,
+    ThumbnailsDep,
+)
+from ..models import (
     ArtworkDeleteResponse,
     ArtworkDetailResponse,
     ArtworkImageResponse,
@@ -37,6 +45,9 @@ PositiveId = Annotated[int, Field(gt=0)]
 
 @router.get("/artworks", response_model=ArtworkPage)
 async def list_artworks(
+    settings_manager: SettingsManagerDep,
+    artworks: ArtworksDep,
+    pixiv: PixivDep,
     page: int = Query(default=0, ge=0),
     size: int = Query(default=24, ge=1, le=100),
     search: str = Query(default="", max_length=200),
@@ -53,16 +64,15 @@ async def list_artworks(
     sort: str = Query(default="downloadedAt", pattern="^(downloadedAt|publishedAt|title|id|random)$"),
     order: str = Query(default="desc", pattern="^(asc|desc)$"),
     random_seed: int = Query(default=0, ge=0, lt=2_147_483_647, alias="randomSeed"),
-    container: AppContainer = Depends(get_container),
 ) -> ArtworkPage:
     followed_author_ids: frozenset[int] = frozenset()
     if isinstance(author_id, str):
-        settings = await to_thread.run_sync(container.settings.get)
-        followed_users = await container.pixiv.list_followed_users(settings.pixiv_cookie)
+        settings = await to_thread.run_sync(settings_manager.get)
+        followed_users = await pixiv.list_followed_users(settings.pixiv_cookie)
         followed_author_ids = frozenset(user.user_id for user in followed_users)
 
     items, total = await to_thread.run_sync(
-        lambda: container.artworks.list_artworks(
+        lambda: artworks.list_artworks(
             page=page,
             size=size,
             search=search,
@@ -93,30 +103,30 @@ async def list_artworks(
 
 @router.get("/artworks/images", response_model=list[ArtworkImageResponse])
 def list_artwork_images(
+    artworks: ArtworksDep,
     artwork_ids: list[PositiveId] = Query(alias="artworkId", min_length=1, max_length=100),
-    container: AppContainer = Depends(get_container),
 ) -> list[ArtworkImageResponse]:
-    return [artwork_image_response(image) for image in container.artworks.list_artwork_images(artwork_ids)]
+    return [artwork_image_response(image) for image in artworks.list_artwork_images(artwork_ids)]
 
 
 @router.get("/artworks/random", response_model=RandomArtworkResponse)
 def get_random_artwork(
+    artworks: ArtworksDep,
     exclude_artwork_id: int | None = Query(default=None, gt=0, alias="excludeArtworkId"),
-    container: AppContainer = Depends(get_container),
 ) -> RandomArtworkResponse:
-    return RandomArtworkResponse(artwork_id=container.artworks.get_random_artwork_id(exclude_artwork_id))
+    return RandomArtworkResponse(artwork_id=artworks.get_random_artwork_id(exclude_artwork_id))
 
 
 @router.get("/artworks/{artwork_id}", response_model=ArtworkDetailResponse)
 def get_artwork(
+    artworks: ArtworksDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> ArtworkDetailResponse:
-    detail = container.artworks.get_detail(artwork_id)
+    detail = artworks.get_detail(artwork_id)
     artwork_links: dict[str, ArtworkLinkResponse] = {}
     artwork_references, external_links = parse_description_links(detail.description)
     for source, links in artwork_references.items():
-        local_ids = container.artworks.find_local_ids(list(links.values()), source)
+        local_ids = artworks.find_local_ids(list(links.values()), source)
         artwork_links.update(
             {
                 href: ArtworkLinkResponse(
@@ -131,17 +141,17 @@ def get_artwork(
         detail,
         artwork_links,
         external_links,
-        container.artworks.list_artwork_images([artwork_id]),
+        artworks.list_artwork_images([artwork_id]),
     )
 
 
 @router.get("/artworks/{artwork_id}/related", response_model=list[ArtworkSummaryResponse])
 def list_related_artworks(
+    artworks: ArtworksDep,
     artwork_id: int = PathParameter(gt=0),
     limit: int = Query(default=12, ge=1, le=50),
-    container: AppContainer = Depends(get_container),
 ) -> list[ArtworkSummaryResponse]:
-    return [artwork_summary_response(item) for item in container.artworks.list_related_artworks(artwork_id, limit)]
+    return [artwork_summary_response(item) for item in artworks.list_related_artworks(artwork_id, limit)]
 
 
 def _safe_media_path(root: Path, relative_path: str) -> Path:
@@ -153,12 +163,13 @@ def _safe_media_path(root: Path, relative_path: str) -> Path:
 
 @router.get("/artworks/{artwork_id}/pages/{page_index}", response_class=FileResponse)
 def get_artwork_page(
+    settings: SettingsDep,
+    artworks: ArtworksDep,
     artwork_id: int = PathParameter(gt=0),
     page_index: int = PathParameter(ge=0),
-    container: AppContainer = Depends(get_container),
 ) -> FileResponse:
-    media = container.artworks.get_media(artwork_id, "page", page_index)
-    root = container.settings.get().library_root
+    media = artworks.get_media(artwork_id, "page", page_index)
+    root = settings.library_root
     return FileResponse(
         _safe_media_path(root, media.relative_path),
         media_type=media.mime_type,
@@ -169,14 +180,16 @@ def get_artwork_page(
 
 @router.get("/artworks/{artwork_id}/pages/{page_index}/thumbnail", response_class=FileResponse)
 def get_artwork_page_thumbnail(
+    settings: SettingsDep,
+    artworks: ArtworksDep,
+    thumbnails: ThumbnailsDep,
     artwork_id: int = PathParameter(gt=0),
     page_index: int = PathParameter(ge=0),
-    container: AppContainer = Depends(get_container),
 ) -> FileResponse:
-    media = container.artworks.get_media(artwork_id, "page", page_index)
-    root = container.settings.get().library_root
+    media = artworks.get_media(artwork_id, "page", page_index)
+    root = settings.library_root
     source = _safe_media_path(root, media.relative_path)
-    thumbnail = container.thumbnails.ensure_page_thumbnail(artwork_id, page_index, source)
+    thumbnail = thumbnails.ensure_page_thumbnail(artwork_id, page_index, source)
     return FileResponse(
         thumbnail,
         media_type="image/webp",
@@ -187,13 +200,14 @@ def get_artwork_page_thumbnail(
 
 @router.get("/artworks/{artwork_id}/ugoira", response_class=FileResponse)
 def get_ugoira(
+    settings: SettingsDep,
+    artworks: ArtworksDep,
+    animations: AnimationsDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> FileResponse:
-    media = container.artworks.get_media(artwork_id, "ugoiraZip", None)
-    detail = container.artworks.get_detail(artwork_id)
-    settings = container.settings.get()
-    animation = container.animations.ensure_animation(
+    media = artworks.get_media(artwork_id, "ugoiraZip", None)
+    detail = artworks.get_detail(artwork_id)
+    animation = animations.ensure_animation(
         artwork_id,
         _safe_media_path(settings.library_root, media.relative_path),
         detail.ugoira_frames,
@@ -209,11 +223,12 @@ def get_ugoira(
 
 @router.get("/artworks/{artwork_id}/cover", response_class=FileResponse)
 def get_ugoira_cover(
+    settings: SettingsDep,
+    artworks: ArtworksDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> FileResponse:
-    media = container.artworks.get_media(artwork_id, "cover", None)
-    root = container.settings.get().library_root
+    media = artworks.get_media(artwork_id, "cover", None)
+    root = settings.library_root
     return FileResponse(
         _safe_media_path(root, media.relative_path),
         media_type=media.mime_type,
@@ -224,16 +239,18 @@ def get_ugoira_cover(
 
 @router.get("/artworks/{artwork_id}/thumbnail", response_class=FileResponse)
 def get_thumbnail(
+    settings: SettingsDep,
+    artworks: ArtworksDep,
+    thumbnails: ThumbnailsDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> FileResponse:
-    detail = container.artworks.get_detail(artwork_id)
+    detail = artworks.get_detail(artwork_id)
     source_record = next((item for item in detail.media if item.role in {"page", "cover"}), None)
     if source_record is None:
         raise NotFoundError("作品没有可用于生成缩略图的媒体文件。")
-    root = container.settings.get().library_root
+    root = settings.library_root
     source = _safe_media_path(root, source_record.relative_path)
-    thumbnail = container.thumbnails.ensure_cover_thumbnail(artwork_id, source)
+    thumbnail = thumbnails.ensure_cover_thumbnail(artwork_id, source)
     return FileResponse(
         thumbnail,
         media_type="image/webp",
@@ -244,11 +261,12 @@ def get_thumbnail(
 
 @router.delete("/artworks/{artwork_id}", response_model=ArtworkDeleteResponse)
 def delete_artwork(
+    library: LibraryDep,
+    storage: StorageDep,
     artwork_id: int = PathParameter(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> ArtworkDeleteResponse:
-    container.storage.require_available()
-    result = container.library.delete_artworks([artwork_id])
+    storage.require_available()
+    result = library.delete_artworks([artwork_id])
     if result.skipped_favorite_artwork_ids:
         raise ConflictError(
             "favorite_artwork_delete_forbidden",
@@ -260,10 +278,11 @@ def delete_artwork(
 @router.post("/artworks/bulk-delete", response_model=ArtworkDeleteResponse)
 def bulk_delete_artworks(
     request: BulkDeleteRequest,
-    container: AppContainer = Depends(get_container),
+    library: LibraryDep,
+    storage: StorageDep,
 ) -> ArtworkDeleteResponse:
-    container.storage.require_available()
-    result = container.library.delete_artworks(request.artwork_ids)
+    storage.require_available()
+    result = library.delete_artworks(request.artwork_ids)
     return ArtworkDeleteResponse(
         deleted=result.deleted,
         skipped_favorite_artwork_ids=list(result.skipped_favorite_artwork_ids),
@@ -272,10 +291,10 @@ def bulk_delete_artworks(
 
 @router.get("/tags", response_model=list[TagResponse])
 def list_tags(
+    artworks: ArtworksDep,
     search: str = Query(default="", max_length=100),
     limit: int = Query(default=50, ge=1, le=200),
     include_id: list[PositiveId] = Query(default=[], alias="includeId"),
-    container: AppContainer = Depends(get_container),
 ) -> list[TagResponse]:
     return [
         TagResponse(
@@ -284,16 +303,16 @@ def list_tags(
             translated_name=tag.translated_name,
             artwork_count=tag.artwork_count,
         )
-        for tag in container.artworks.list_tags(search, limit, include_id)
+        for tag in artworks.list_tags(search, limit, include_id)
     ]
 
 
 @router.get("/authors", response_model=list[NamedCountResponse])
 def list_authors(
+    artworks: ArtworksDep,
     search: str = Query(default="", max_length=100),
     limit: int = Query(default=100, ge=1, le=200),
     include_id: list[PositiveId] = Query(default=[], alias="includeId"),
-    container: AppContainer = Depends(get_container),
 ) -> list[NamedCountResponse]:
     return [
         NamedCountResponse(
@@ -302,18 +321,18 @@ def list_authors(
             count=author.artwork_count,
             subtitle=None,
         )
-        for author in container.artworks.list_authors(search, limit, include_id)
+        for author in artworks.list_authors(search, limit, include_id)
     ]
 
 
 @router.get("/series", response_model=NamedCountPage)
 def list_series(
+    artworks: ArtworksDep,
     page: int = Query(default=0, ge=0),
     size: int = Query(default=24, ge=1, le=100),
     search: str = Query(default="", max_length=100),
-    container: AppContainer = Depends(get_container),
 ) -> NamedCountPage:
-    items, total = container.artworks.list_series(page, size, search)
+    items, total = artworks.list_series(page, size, search)
     return NamedCountPage(
         items=[
             NamedCountResponse(

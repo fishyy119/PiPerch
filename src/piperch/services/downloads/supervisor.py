@@ -17,10 +17,10 @@ from .cancellation import (
 )
 
 if TYPE_CHECKING:
-    from piperch.repositories import DownloadRepository
-    from piperch.services.events import AppEventBroker
+    from piperch.database.dao import DownloadDAO
     from piperch.settings import SettingsManager
 
+    from ..events import AppEventBroker
     from .artwork import ArtworkDownloadService
 
 logger = logging.getLogger(__name__)
@@ -35,12 +35,12 @@ class _ActiveDownload:
 class DownloadSupervisor:
     def __init__(
         self,
-        repository: DownloadRepository,
+        downloads: DownloadDAO,
         service: ArtworkDownloadService,
         events: AppEventBroker,
         settings: SettingsManager,
     ) -> None:
-        self._repository = repository
+        self._downloads = downloads
         self._service = service
         self._events = events
         self._settings = settings
@@ -50,7 +50,7 @@ class DownloadSupervisor:
         self._active: dict[asyncio.Task[None], _ActiveDownload] = {}
 
     async def start(self) -> None:
-        await to_thread.run_sync(self._repository.recover_interrupted)
+        await to_thread.run_sync(self._downloads.recover_interrupted)
         self._task = asyncio.create_task(self._run(), name="piperch-download-supervisor")
         self._wakeup.set()
 
@@ -69,7 +69,7 @@ class DownloadSupervisor:
         self._wakeup.set()
 
     async def request_cancel(self, job_id: str) -> None:
-        await to_thread.run_sync(self._repository.request_cancel, job_id)
+        await to_thread.run_sync(self._downloads.request_cancel, job_id)
         for active in self._active.values():
             if active.job_id == job_id:
                 active.cancellation.request()
@@ -82,7 +82,7 @@ class DownloadSupervisor:
                 self._wakeup.clear()
                 concurrency = (await to_thread.run_sync(self._settings.get)).download_concurrency
                 while len(self._active) < concurrency and not self._stop.is_set():
-                    claim = await to_thread.run_sync(self._repository.claim_next)
+                    claim = await to_thread.run_sync(self._downloads.claim_next)
                     if claim is None:
                         break
                     job_id, item = claim
@@ -127,7 +127,7 @@ class DownloadSupervisor:
     ) -> None:
         await self._events.publish_job_update(job_id)
         try:
-            if await to_thread.run_sync(self._repository.is_cancel_requested, job_id):
+            if await to_thread.run_sync(self._downloads.is_cancel_requested, job_id):
                 cancellation.request()
 
             if cancellation.requested:
@@ -141,7 +141,7 @@ class DownloadSupervisor:
                     **({"author_id": item.author_id} if item.author_id is not None else {}),
                 )
             await to_thread.run_sync(
-                self._repository.complete_item,
+                self._downloads.complete_item,
                 item.item_id,
                 state,
             )
@@ -149,13 +149,13 @@ class DownloadSupervisor:
             raise
         except DownloadCancelledError:
             await to_thread.run_sync(
-                self._repository.complete_item,
+                self._downloads.complete_item,
                 item.item_id,
                 ItemState.CANCELLED,
             )
         except AppError as error:
             await to_thread.run_sync(
-                self._repository.complete_item,
+                self._downloads.complete_item,
                 item.item_id,
                 ItemState.FAILED,
                 error.message,
@@ -163,7 +163,7 @@ class DownloadSupervisor:
         except Exception:
             logger.exception("下载作品失败: source=%s remote_id=%s", item.source, item.remote_id)
             await to_thread.run_sync(
-                self._repository.complete_item,
+                self._downloads.complete_item,
                 item.item_id,
                 ItemState.FAILED,
                 "下载过程中发生未预期错误。",

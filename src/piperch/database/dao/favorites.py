@@ -4,20 +4,21 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import bindparam, delete, insert, select, update
 
-from piperch.database.tables import artworks, favorite_artworks
 from piperch.domain.favorites import FavoriteState, FavoriteSyncDiff, FavoriteSyncResult
 from piperch.errors import NotFoundError
 from piperch.utils.datetime import utc_now_text
+
+from ..tables import artworks, favorite_artworks
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from sqlalchemy.engine import Connection
 
-    from piperch.database import Database
+    from .. import Database
 
 
-class FavoriteRepository:
+class FavoriteDAO:
     def __init__(self, database: Database) -> None:
         self._database = database
 

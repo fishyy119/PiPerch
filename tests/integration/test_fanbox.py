@@ -10,7 +10,7 @@ from tests.support import mock_get_requests
 
 from piperch.domain.downloads import ItemState
 from piperch.domain.sources import ArtworkSource
-from piperch.fanbox import FanboxClient
+from piperch.platforms.fanbox import FanboxClient
 from piperch.services.downloads import ArtworkDownloadService, DownloadCancellation
 
 if TYPE_CHECKING:
@@ -53,7 +53,7 @@ async def test_fanbox_download_preserves_originals_and_stores_missing_image_prev
     async def record_bookmark(artwork_id: int, _favorite: bool, _cookie: str | None) -> None:
         bookmark_calls.append(artwork_id)
 
-    monkeypatch.setattr(container.pixiv, "sync_bookmark_state", record_bookmark)
+    monkeypatch.setattr(container.platforms.pixiv, "sync_bookmark_state", record_bookmark)
     container.settings.patch(auto_bookmark_on_download=True, webp_enabled=False)
     with mock_get_requests(assert_all_called=False) as upstream:
         upstream.get(
@@ -75,19 +75,19 @@ async def test_fanbox_download_preserves_originals_and_stores_missing_image_prev
         service = ArtworkDownloadService(
             container.paths,
             container.settings,
-            container.artworks,
-            container.pixiv,
-            container.download_commits,
-            container.favorites,
-            fanbox=container.fanbox,
+            container.dao.artworks,
+            container.platforms.pixiv,
+            container.services.download_commits,
+            container.dao.favorites,
+            fanbox=container.platforms.fanbox,
         )
         state = await service.download_artwork(
             701, "fanbox-test", DownloadCancellation(), source=ArtworkSource.FANBOX, author_id=100
         )
         assert state is ItemState.SUCCEEDED
 
-    local_id = container.artworks.find_local_ids([701], ArtworkSource.FANBOX)[701]
-    media = container.artworks.list_media(local_id)
+    local_id = container.dao.artworks.find_local_ids([701], ArtworkSource.FANBOX)[701]
+    media = container.dao.artworks.list_media(local_id)
     assert len(media) == 2
     for item, expected in zip(media, images, strict=True):
         assert item.relative_path.startswith("fanbox/100/701/")

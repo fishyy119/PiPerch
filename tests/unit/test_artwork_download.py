@@ -8,12 +8,12 @@ from anyio import to_thread
 from PIL import Image
 
 from piperch.database import Database, run_migrations
+from piperch.database.dao import ArtworkDAO, ArtworkGroupDAO, FavoriteDAO
 from piperch.domain.artworks import ArtworkType, MediaRecord, RemoteArtwork
 from piperch.domain.downloads import ItemState
 from piperch.domain.favorites import FavoriteState
 from piperch.errors import UpstreamError
 from piperch.paths import AppPaths
-from piperch.repositories import ArtworkGroupRepository, ArtworkRepository, FavoriteRepository
 from piperch.services.downloads import (
     ArtworkDownloadCommitService,
     ArtworkDownloadService,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from pytest import MonkeyPatch
 
-    from piperch.pixiv import PixivClient
+    from piperch.platforms.pixiv import PixivClient
 
 
 class StubSettings:
@@ -43,7 +43,7 @@ class StubSettings:
         return self._settings
 
 
-class StubArtworkRepository:
+class StubArtworkDAO:
     def is_complete(self, _artwork_id: int, _library_root: Path) -> bool:
         return False
 
@@ -63,7 +63,7 @@ class StubArtworkDownloadCommitService:
         return 1
 
 
-class StubFavoriteRepository:
+class StubFavoriteDAO:
     def __init__(self) -> None:
         self.is_favorite = False
 
@@ -145,16 +145,16 @@ async def test_download_writes_configured_image_format(
         ),
         thumbnail_url=None,
     )
-    repository = StubArtworkRepository()
+    artworks = StubArtworkDAO()
     commits = StubArtworkDownloadCommitService()
     pixiv = StubPixivClient(artwork)
     service = ArtworkDownloadService(
         paths,
         cast("SettingsManager", StubSettings(settings)),
-        cast("ArtworkRepository", repository),
+        cast("ArtworkDAO", artworks),
         cast("PixivClient", pixiv),
         cast("ArtworkDownloadCommitService", commits),
-        cast("FavoriteRepository", StubFavoriteRepository()),
+        cast("FavoriteDAO", StubFavoriteDAO()),
     )
 
     result = await service.download_artwork(123, "job-id", DownloadCancellation())
@@ -206,15 +206,15 @@ async def test_thumbnail_failure_keeps_committed_artwork_files(tmp_path: Path) -
         original_urls=("https://i.pximg.net/123_p0.png",),
         thumbnail_url=None,
     )
-    repository = StubArtworkRepository()
+    artworks = StubArtworkDAO()
     commits = StubArtworkDownloadCommitService()
     service = ArtworkDownloadService(
         paths,
         cast("SettingsManager", StubSettings(settings)),
-        cast("ArtworkRepository", repository),
+        cast("ArtworkDAO", artworks),
         cast("PixivClient", StubPixivClient(artwork)),
         cast("ArtworkDownloadCommitService", commits),
-        cast("FavoriteRepository", StubFavoriteRepository()),
+        cast("FavoriteDAO", StubFavoriteDAO()),
         FailingThumbnailCache(paths),
     )
 
@@ -256,7 +256,7 @@ async def test_cancellation_before_commit_discards_staged_media(tmp_path: Path) 
         original_urls=("https://i.pximg.net/123_p0.png",),
         thumbnail_url=None,
     )
-    repository = StubArtworkRepository()
+    artworks = StubArtworkDAO()
     commits = StubArtworkDownloadCommitService()
     cancellation = DownloadCancellation()
 
@@ -264,14 +264,14 @@ async def test_cancellation_before_commit_discards_staged_media(tmp_path: Path) 
         cancellation.request()
 
     pixiv = StubPixivClient(artwork, request_cancel)
-    favorites = StubFavoriteRepository()
+    favorites = StubFavoriteDAO()
     service = ArtworkDownloadService(
         paths,
         cast("SettingsManager", StubSettings(settings)),
-        cast("ArtworkRepository", repository),
+        cast("ArtworkDAO", artworks),
         cast("PixivClient", pixiv),
         cast("ArtworkDownloadCommitService", commits),
-        cast("FavoriteRepository", favorites),
+        cast("FavoriteDAO", favorites),
     )
 
     with pytest.raises(DownloadCancelledError):
@@ -312,13 +312,13 @@ async def test_bookmark_failure_keeps_downloaded_artwork_without_marking_local_f
         original_urls=("https://i.pximg.net/123_p0.png",),
         thumbnail_url=None,
     )
-    artworks = ArtworkRepository(database)
-    favorites = FavoriteRepository(database)
+    artworks = ArtworkDAO(database)
+    favorites = FavoriteDAO(database)
     commits = ArtworkDownloadCommitService(
         database,
         artworks,
         favorites,
-        ArtworkGroupRepository(database),
+        ArtworkGroupDAO(database),
         TagSearchIndex(database),
         library_commits=LibraryCommitCoordinator(AppEventBroker()),
     )

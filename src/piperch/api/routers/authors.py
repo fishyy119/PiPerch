@@ -1,29 +1,26 @@
 from __future__ import annotations
 
-from anyio import to_thread
-from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
+from fastapi import APIRouter, Path, Query, Request, Response, status
 
-from piperch.application.container import AppContainer
-
-from .dependencies import get_container
-from .models import (
+from ..dependencies import PixivDep, SettingsDep
+from ..models import (
     AuthorResponse,
     AuthorsResponse,
     UserProfileResponse,
 )
+from ..request_tasks import run_until_disconnect
 from .pixiv_images import proxied_image_url
-from .request_tasks import run_until_disconnect
 
 router = APIRouter(prefix="/authors", tags=["authors"])
 
 
 @router.get("/followed", response_model=AuthorsResponse)
 async def followed_authors(
+    settings: SettingsDep,
+    pixiv: PixivDep,
     refresh: bool = Query(default=False),
-    container: AppContainer = Depends(get_container),
 ) -> AuthorsResponse:
-    settings = await to_thread.run_sync(container.settings.get)
-    items = await container.pixiv.list_followed_users(settings.pixiv_cookie, refresh=refresh)
+    items = await pixiv.list_followed_users(settings.pixiv_cookie, refresh=refresh)
     return AuthorsResponse(
         items=[
             AuthorResponse(
@@ -39,11 +36,11 @@ async def followed_authors(
 @router.get("/{author_id}/profile", response_model=UserProfileResponse)
 async def author_profile(
     request: Request,
+    settings: SettingsDep,
+    pixiv: PixivDep,
     author_id: int = Path(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> UserProfileResponse:
-    settings = await to_thread.run_sync(container.settings.get)
-    profile = await run_until_disconnect(request, container.pixiv.get_user_profile(author_id, settings.pixiv_cookie))
+    profile = await run_until_disconnect(request, pixiv.get_user_profile(author_id, settings.pixiv_cookie))
     return UserProfileResponse(
         avatar_url=proxied_image_url(profile.avatar_url),
         is_followed=profile.is_followed,
@@ -52,19 +49,19 @@ async def author_profile(
 
 @router.post("/{author_id}/follow", status_code=status.HTTP_204_NO_CONTENT)
 async def follow_author(
+    settings: SettingsDep,
+    pixiv: PixivDep,
     author_id: int = Path(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> Response:
-    settings = await to_thread.run_sync(container.settings.get)
-    await container.pixiv.follow_user(author_id, settings.pixiv_cookie)
+    await pixiv.follow_user(author_id, settings.pixiv_cookie)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/{author_id}/follow", status_code=status.HTTP_204_NO_CONTENT)
 async def unfollow_author(
+    settings: SettingsDep,
+    pixiv: PixivDep,
     author_id: int = Path(gt=0),
-    container: AppContainer = Depends(get_container),
 ) -> Response:
-    settings = await to_thread.run_sync(container.settings.get)
-    await container.pixiv.unfollow_user(author_id, settings.pixiv_cookie)
+    await pixiv.unfollow_user(author_id, settings.pixiv_cookie)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
