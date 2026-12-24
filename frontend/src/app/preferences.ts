@@ -3,6 +3,7 @@ import type { Get, Paths } from 'type-fest'
 export interface PreferenceConfig {
   gallery: {
     layout: 'grid' | 'masonry'
+    rating: 'all' | 'safe' | 'r18'
     cardWidth: number
     masonryImageWidth: number
     pageSize: number
@@ -26,6 +27,7 @@ export interface PreferenceConfig {
 export const PREFERENCE_DEFAULTS: PreferenceConfig = {
   gallery: {
     layout: 'grid',
+    rating: 'all',
     cardWidth: 220,
     masonryImageWidth: 220,
     pageSize: 24,

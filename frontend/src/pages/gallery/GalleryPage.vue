@@ -22,6 +22,7 @@ import { cn } from '@ui/cn'
 import { FilterButton } from '@ui/filter-button'
 import { Pagination } from '@ui/pagination'
 import { SearchInput } from '@ui/search-input'
+import { Select } from '@ui/select'
 import { toast } from '@ui/toast'
 
 import GalleryBulkSelectionBar from './components/GalleryBulkSelectionBar.vue'
@@ -33,6 +34,7 @@ import {
   type GalleryFilterValues,
   provideGalleryFilters,
   useGallerySelectionStore,
+  useGalleryViewKey,
 } from './feature'
 import GalleryGrid from './layouts/GalleryGrid.vue'
 import GalleryMasonry from './layouts/GalleryMasonry.vue'
@@ -42,10 +44,12 @@ const router = useRouter()
 const { openRandomArtwork } = useRandomArtwork()
 const queryClient = useQueryClient()
 const selection = useGallerySelectionStore()
+const viewKey = useGalleryViewKey()
 const routeSearch = computed(() => firstQueryValue(route.query.search))
 const searchInput = ref(routeSearch.value)
 const filterOpen = ref(false)
 const layout = usePreference('gallery.layout')
+const rating = usePreference('gallery.rating')
 const preferredPageSize = usePreference('gallery.pageSize')
 
 /**
@@ -103,7 +107,6 @@ const galleryFilterValues = computed<GalleryFilterValues>({
         authorId === 'followed' || authorId === 'unfollowed' ? authorId : positiveInt(authorId),
       seriesId: positiveInt(firstQueryValue(route.query.seriesId)),
       artworkType: firstQueryValue(route.query.artworkType),
-      rating: firstQueryValue(route.query.rating) || 'all',
       ai: firstQueryValue(route.query.ai) || 'all',
       favorite: firstQueryValue(route.query.favorite) || 'all',
       selectedGroupIds: selectedGroupIds(),
@@ -130,7 +133,7 @@ function artworkFilters(): ArtworkListFilters {
     ...(filters.authorId === undefined ? {} : { authorId: filters.authorId }),
     ...(filters.seriesId === undefined ? {} : { seriesId: filters.seriesId }),
     ...(filters.artworkType ? { artworkType: filters.artworkType } : {}),
-    rating: filters.rating,
+    rating: rating.value,
     ai: filters.ai,
     favorite: filters.favorite,
     groupIds: filters.selectedGroupIds,
@@ -143,7 +146,7 @@ function artworkFilters(): ArtworkListFilters {
 
 const artworksQuery = useQuery({
   queryKey: computed(() => artworkQueryKeys.list(artworkFilters())),
-  queryFn: () => listArtworks(artworkFilters()),
+  queryFn: ({ queryKey }) => listArtworks(queryKey[2]),
 })
 const nextPage = computed(() => {
   const next = pageNumber() + 1
@@ -169,7 +172,6 @@ const activeFilterCount = computed(() => {
     filters.authorId,
     filters.seriesId,
     filters.artworkType,
-    filters.rating !== 'all' ? filters.rating : undefined,
     filters.ai !== 'all' ? filters.ai : undefined,
     filters.favorite !== 'all' ? filters.favorite : undefined,
   ]
@@ -189,7 +191,7 @@ const resultRange = computed(() => {
 watch(routeSearch, (search) => {
   searchInput.value = search
 })
-watch(preferredPageSize, () => pushQuery({}))
+watch([preferredPageSize, rating], () => pushQuery({}))
 onBeforeUnmount(selection.reset)
 
 function pushQuery(changes: Record<string, string | string[] | undefined>, resetPage = true): void {
@@ -226,7 +228,6 @@ function updateGalleryFilters(filters: GalleryFilterValues): void {
     authorId: filters.authorId === undefined ? undefined : String(filters.authorId),
     seriesId: filters.seriesId === undefined ? undefined : String(filters.seriesId),
     artworkType: filters.artworkType || undefined,
-    rating: filters.rating === 'all' ? undefined : filters.rating,
     ai: filters.ai === 'all' ? undefined : filters.ai,
     favorite: filters.favorite === 'all' ? undefined : filters.favorite,
     groupId: filters.selectedGroupIds.map(String),
@@ -292,7 +293,7 @@ useKeyboardShortcuts([
     <Button
       v-if="typeof galleryFilterValues.authorId === 'string'"
       variant="secondary"
-      class="shrink-0"
+      class="shrink-0 max-lg:size-10 max-lg:px-0"
       :disabled="refreshAuthorSummarysMutation.isPending.value || artworksQuery.isFetching.value"
       @click="refreshAuthorSummarysMutation.mutate()"
     >
@@ -303,6 +304,15 @@ useKeyboardShortcuts([
       <span class="hidden lg:inline">刷新关注</span>
     </Button>
     <div class="ml-auto flex shrink-0 items-center gap-2">
+      <Select
+        v-model="rating"
+        :options="[
+          { value: 'all', label: '全部分级' },
+          { value: 'safe', label: '仅全年龄' },
+          { value: 'r18', label: '仅 R18' },
+        ]"
+        class="min-w-26 gap-2 px-2.5"
+      />
       <Button
         variant="secondary"
         size="icon"
@@ -363,10 +373,10 @@ useKeyboardShortcuts([
     <template v-else-if="artworksQuery.data.value?.items.length">
       <GalleryMasonry
         v-if="layout === 'masonry'"
-        :key="route.fullPath"
+        :key="`masonry:${viewKey}`"
         :artworks="artworksQuery.data.value.items"
       />
-      <GalleryGrid v-else :key="route.fullPath" :artworks="artworksQuery.data.value.items" />
+      <GalleryGrid v-else :key="`grid:${viewKey}`" :artworks="artworksQuery.data.value.items" />
     </template>
     <Card v-else class="py-20 text-center text-muted-foreground"> 图库中没有符合条件的作品。 </Card>
 

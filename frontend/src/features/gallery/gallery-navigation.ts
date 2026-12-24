@@ -1,6 +1,15 @@
-import type { HistoryState } from 'vue-router'
+import { computed, type ComputedRef } from 'vue'
+import { type HistoryState, useRoute } from 'vue-router'
+
+import { usePreference } from '@/app/usePreference'
 
 const GALLERY_NAVIGATION_STATE_KEY = 'piperchGalleryNavigation'
+
+export function useGalleryViewKey(): ComputedRef<string> {
+  const route = useRoute()
+  const rating = usePreference('gallery.rating')
+  return computed(() => `${rating.value}:${route.fullPath}`)
+}
 
 export interface GalleryNavigationState extends HistoryState {
   localArtworkIds: number[]

@@ -3,11 +3,11 @@ import { defaultRangeExtractor, useWindowVirtualizer } from '@tanstack/vue-virtu
 import { useResizeObserver } from '@vueuse/core'
 import type { ComputedRef, Ref } from 'vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 
 import { usePreference } from '@/app/usePreference'
 
 import type { GalleryMediaItem } from './gallery-media'
+import { useGalleryViewKey } from './gallery-navigation'
 
 const IMAGE_GAP = 8
 // 为页面顶部的固定工具栏预留滚动空间，与图片内容无关。
@@ -34,8 +34,8 @@ export function useGalleryMasonry(
   root: Ref<HTMLElement | null>,
   items: Readonly<Ref<readonly GalleryMediaItem[]>>,
 ): GalleryMasonry {
-  // 在创建时捕获图库路由，卸载时当前路由可能已切换到详情页。
-  const stateKey = useRoute().fullPath
+  // 在创建时捕获图库路由和分级，卸载时可能已切换分级或进入详情页。
+  const stateKey = useGalleryViewKey().value
   const imageWidth = usePreference('gallery.masonryImageWidth')
   const containerWidth = ref(0)
   const scrollMargin = ref(0)

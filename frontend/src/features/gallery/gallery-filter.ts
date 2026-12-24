@@ -8,7 +8,6 @@ export interface GalleryFilterValues {
   authorId: AuthorFilter | undefined
   seriesId: number | undefined
   artworkType: string
-  rating: string
   ai: string
   favorite: string
   selectedGroupIds: number[]
@@ -51,7 +50,6 @@ export function defaultGalleryFilterValues(): GalleryFilterValues {
     authorId: undefined,
     seriesId: undefined,
     artworkType: '',
-    rating: 'all',
     ai: 'all',
     favorite: 'all',
     selectedGroupIds: [],

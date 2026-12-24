@@ -10,6 +10,7 @@ export {
   galleryNavigationRouteState,
   type GalleryNavigationState,
   parseGalleryNavigationState,
+  useGalleryViewKey,
 } from './gallery-navigation'
 export { useGallerySelectionStore } from './gallery-selection'
 export { useGalleryFilterOptions } from './useGalleryFilterOptions'

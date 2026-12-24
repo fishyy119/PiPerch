@@ -144,24 +144,6 @@ function updateSort(sort: string, order: string): void {
       </section>
 
       <section class="filter-row">
-        <h3 class="filter-row-title">R18</h3>
-        <div class="flex flex-wrap gap-2">
-          <FilterOptionButton
-            v-for="option in [
-              { value: 'all', label: '全部' },
-              { value: 'safe', label: '仅全年龄' },
-              { value: 'r18', label: '仅 R18' },
-            ]"
-            :key="option.value"
-            :active="filters.rating === option.value"
-            @click="updateFilters({ rating: option.value })"
-          >
-            {{ option.label }}
-          </FilterOptionButton>
-        </div>
-      </section>
-
-      <section class="filter-row">
         <h3 class="filter-row-title">AI</h3>
         <div class="flex flex-wrap gap-2">
           <FilterOptionButton
