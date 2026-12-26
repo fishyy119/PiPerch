@@ -24,17 +24,28 @@ const showFollowedUsers = ref(false)
 const loadedAuthorSelection = ref<{ userId: number; remoteIds: number[] } | null>(null)
 const selectionNotice = ref('')
 
-const currentUserId = computed(() => {
+const inputUserId = computed(() => {
   const value = Number(sourceInput.value.trim())
   return Number.isSafeInteger(value) && value > 0 ? value : null
 })
 
-const { candidates, page, nextPage, totalPages, emptyMessage, mutation, loadPage } =
-  useDiscoveryPagination((targetPage) => {
-    if (currentUserId.value === null) throw new Error('请输入有效的正整数 ID。')
-    return { sourceType: 'user', userId: currentUserId.value, page: targetPage }
-  })
+const {
+  submittedSource,
+  candidates,
+  page,
+  nextPage,
+  totalPages,
+  emptyMessage,
+  pending,
+  error,
+  startPreview,
+  loadPage,
+} = useDiscoveryPagination(() => {
+  if (inputUserId.value === null) throw new Error('请输入有效的正整数 ID。')
+  return { sourceType: 'user', userId: inputUserId.value }
+})
 
+const currentUserId = computed(() => submittedSource.value?.userId ?? inputUserId.value)
 const selectableAuthorArtworkIds = computed(() =>
   (loadedAuthorSelection.value?.remoteIds ?? []).filter((id) => !library.isInLibrary(id)),
 )
@@ -63,6 +74,7 @@ const selectAllMutation = useMutation({
     return { userId, remoteIds }
   },
   onSuccess: (result) => {
+    if (result.userId !== currentUserId.value) return
     loadedAuthorSelection.value = result
     const remoteIds = selection.add(
       result.remoteIds.map((remoteId) => ({ source: 'pixiv', remoteId })),
@@ -85,7 +97,7 @@ function selectFollowedUser(user: AuthorSummary): void {
 function preview(): void {
   showFollowedUsers.value = false
   selectionNotice.value = ''
-  loadPage(0)
+  startPreview()
 }
 
 function toggleAllWorks(): void {
@@ -104,7 +116,7 @@ function toggleAllWorks(): void {
 const previewRequest = takePreviewRequest('user')
 if (previewRequest?.sourceType === 'user') {
   sourceInput.value = String(previewRequest.userId)
-  loadPage(previewRequest.page)
+  startPreview(previewRequest.page)
 }
 </script>
 
@@ -114,7 +126,7 @@ if (previewRequest?.sourceType === 'user') {
     :page="page"
     :next-page="nextPage"
     :total-pages="totalPages"
-    :pending="mutation.isPending.value"
+    :pending="pending"
     :empty-message="emptyMessage"
     @load-page="loadPage"
   >
@@ -130,13 +142,13 @@ if (previewRequest?.sourceType === 'user') {
           <UsersRound :size="18" />
           {{ followedUsersMutation.isPending.value ? '获取中…' : '获取已关注作者' }}
         </Button>
-        <Button type="submit" class="sm:self-start" :disabled="mutation.isPending.value">
+        <Button type="submit" class="sm:self-start" :disabled="pending">
           <Search :size="18" />
-          {{ mutation.isPending.value ? '加载中…' : '预览' }}
+          {{ pending ? '加载中…' : '预览' }}
         </Button>
       </form>
-      <p v-if="mutation.error.value" class="mt-3 text-sm text-destructive">
-        {{ errorMessage(mutation.error.value) }}
+      <p v-if="error" class="mt-3 text-sm text-destructive">
+        {{ errorMessage(error) }}
       </p>
       <p v-if="followedUsersMutation.error.value" class="mt-3 text-sm text-destructive">
         {{ errorMessage(followedUsersMutation.error.value) }}
@@ -148,7 +160,7 @@ if (previewRequest?.sourceType === 'user') {
         </div>
         <AuthorSelector
           :users="followedUsers"
-          :selected-user-id="currentUserId"
+          :selected-user-id="inputUserId"
           @select="selectFollowedUser"
         />
       </div>

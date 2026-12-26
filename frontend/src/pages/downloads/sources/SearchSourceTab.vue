@@ -11,34 +11,35 @@ import { useInputHistory } from '../feature'
 import { useDiscoveryPagination } from './useDiscoveryPagination'
 
 const keywordInput = ref('')
-const submittedKeyword = ref('')
+const keyword = computed(() => keywordInput.value.trim())
 const historyOpen = ref(false)
 const {
   items: keywordHistory,
   record: recordKeyword,
   remove: removeKeyword,
 } = useInputHistory('download-search')
-const { candidates, page, nextPage, totalPages, mutation, loadPage, reset } =
-  useDiscoveryPagination((targetPage) => ({
-    sourceType: 'search',
-    keyword: submittedKeyword.value,
-    page: targetPage,
-  }))
-const emptyMessage = computed(() => {
-  if (!submittedKeyword.value) return '请输入搜索内容。'
-  if (mutation.isPending.value) return '正在搜索作品…'
-  if (mutation.error.value) return '搜索失败，请重试。'
-  return '这一页没有找到匹配的作品。'
+const {
+  candidates,
+  page,
+  nextPage,
+  totalPages,
+  emptyMessage,
+  pending,
+  error,
+  startPreview,
+  loadPage,
+} = useDiscoveryPagination(() => ({ sourceType: 'search', keyword: keyword.value }), {
+  initial: '请输入搜索内容。',
+  loading: '正在搜索作品…',
+  failed: '搜索失败，请重试。',
+  empty: '这一页没有找到匹配的作品。',
 })
 
 function search(): void {
-  const keyword = keywordInput.value.trim()
-  if (!keyword || mutation.isPending.value) return
+  if (!keyword.value || pending.value) return
   historyOpen.value = false
-  recordKeyword(keyword)
-  submittedKeyword.value = keyword
-  reset()
-  loadPage(0)
+  recordKeyword(keyword.value)
+  startPreview()
 }
 </script>
 
@@ -48,7 +49,7 @@ function search(): void {
     :page="page"
     :next-page="nextPage"
     :total-pages="totalPages"
-    :pending="mutation.isPending.value"
+    :pending="pending"
     :empty-message="emptyMessage"
     @load-page="loadPage"
   >
@@ -62,17 +63,13 @@ function search(): void {
           placeholder="输入搜索内容"
           @remove="removeKeyword"
         />
-        <Button
-          type="submit"
-          class="sm:self-start"
-          :disabled="!keywordInput.trim() || mutation.isPending.value"
-        >
+        <Button type="submit" class="sm:self-start" :disabled="!keyword || pending">
           <Search :size="18" />
-          {{ mutation.isPending.value ? '搜索中…' : '搜索' }}
+          {{ pending ? '搜索中…' : '搜索' }}
         </Button>
       </form>
-      <p v-if="mutation.error.value" class="mt-3 text-sm text-destructive">
-        {{ errorMessage(mutation.error.value) }}
+      <p v-if="error" class="mt-3 text-sm text-destructive">
+        {{ errorMessage(error) }}
       </p>
     </template>
   </DiscoverySourceLayout>

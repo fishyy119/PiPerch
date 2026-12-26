@@ -23,15 +23,29 @@ const authorIdInput = ref('')
 const showAuthors = ref(false)
 const notice = ref('')
 const loadedSelection = ref<{ authorId: number; remoteIds: number[] } | null>(null)
-const authorId = computed(() => {
+const inputAuthorId = computed(() => {
   const value = Number(authorIdInput.value.trim())
   return Number.isSafeInteger(value) && value > 0 ? value : null
 })
-const { candidates, page, nextPage, totalPages, emptyMessage, mutation, loadPage } =
-  useDiscoveryPagination((targetPage) => {
-    if (authorId.value === null) throw new Error('请输入有效的正整数作者 ID。')
-    return { sourceType: 'user', source: 'fanbox', userId: authorId.value, page: targetPage }
-  }, '该页无可下载作品。')
+const {
+  submittedSource,
+  candidates,
+  page,
+  nextPage,
+  totalPages,
+  emptyMessage,
+  pending,
+  error,
+  startPreview,
+  loadPage,
+} = useDiscoveryPagination(
+  () => {
+    if (inputAuthorId.value === null) throw new Error('请输入有效的正整数作者 ID。')
+    return { sourceType: 'user', source: 'fanbox', userId: inputAuthorId.value }
+  },
+  { empty: '该页无可下载作品。' },
+)
+const authorId = computed(() => submittedSource.value?.userId ?? inputAuthorId.value)
 const searchMutation = useMutation({
   mutationFn: async () => {
     const query = authorName.value.trim()
@@ -93,7 +107,7 @@ const selectAllMutation = useMutation({
 function preview(): void {
   showAuthors.value = false
   notice.value = ''
-  loadPage(0)
+  startPreview()
 }
 function toggleAll(): void {
   if (authorId.value === null) return
@@ -104,7 +118,7 @@ function toggleAll(): void {
 const request = takePreviewRequest('fanbox')
 if (request?.sourceType === 'user') {
   authorIdInput.value = String(request.userId)
-  loadPage(request.page)
+  startPreview(request.page)
 }
 </script>
 
@@ -114,7 +128,7 @@ if (request?.sourceType === 'user') {
     :page="page"
     :next-page="nextPage"
     :total-pages="totalPages"
-    :pending="mutation.isPending.value"
+    :pending="pending"
     :empty-message="emptyMessage"
     @load-page="loadPage"
   >
@@ -130,12 +144,12 @@ if (request?.sourceType === 'user') {
       </p>
       <form class="mt-4 flex flex-col gap-3 sm:flex-row" @submit.prevent="preview">
         <Input v-model="authorIdInput" class="flex-1" placeholder="作者 ID" />
-        <Button type="submit" :disabled="mutation.isPending.value">
-          <Search :size="18" />{{ mutation.isPending.value ? '加载中…' : '预览作品' }}
+        <Button type="submit" :disabled="pending">
+          <Search :size="18" />{{ pending ? '加载中…' : '预览作品' }}
         </Button>
       </form>
-      <p v-if="mutation.error.value" class="mt-3 text-sm text-destructive">
-        {{ errorMessage(mutation.error.value) }}
+      <p v-if="error" class="mt-3 text-sm text-destructive">
+        {{ errorMessage(error) }}
       </p>
       <div v-if="showAuthors" class="mt-4 border-t pt-4">
         <div class="mb-3 flex items-center justify-between gap-3">
@@ -146,7 +160,7 @@ if (request?.sourceType === 'user') {
         </div>
         <AuthorSelector
           :users="authors"
-          :selected-user-id="authorId"
+          :selected-user-id="inputAuthorId"
           show-id
           empty-message="没有找到匹配的 FANBOX 作者。"
           @select="authorIdInput = String($event.userId)"
