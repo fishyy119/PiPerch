@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 
 - 本地分组页新增饼图和弦图，分别展示各组的作品占比和分组间的共享作品数。
@@ -23,6 +25,7 @@
 - 批量编辑分组改用卡片网格和三态选框，可直接查看并修改所选作品的分组状态。
 - 本地分组页改用带封面的多列卡片。
 - 作品右键菜单在添加或移除本地分组后保持展开，方便连续操作。
+- 更新内置 Pixiv 标签翻译表。
 
 ### Removed
 
@@ -152,7 +155,8 @@
 - 提供图库筛选、随机展示、批量选择、作品详情、多页图片预览、灯箱和快捷键操作。
 - 支持本地收藏及与 Pixiv 的收藏同步。
 
-[Unreleased]: https://github.com/fishyy119/PiPerch/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/fishyy119/PiPerch/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/fishyy119/PiPerch/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/fishyy119/PiPerch/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fishyy119/PiPerch/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fishyy119/PiPerch/compare/v0.1.0...v0.2.0
