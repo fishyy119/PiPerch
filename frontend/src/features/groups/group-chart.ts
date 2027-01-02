@@ -39,20 +39,27 @@ export interface GroupChordData {
  * 生成饼图、弦图和图例共用的分组数据。
  *
  * @param groups 图例筛选前的全部分组。
- * @returns 按输入顺序排列的非空分组，包含收录数、占比和颜色。
+ * @returns 按收录数降序排列的非空分组，收录数相同时保留输入顺序。
  */
 export function groupChartItems(groups: ArtworkGroup[]): GroupChartItem[] {
   // 按各组实际收录数统计，共享作品在所属的每个分组中各计一次。
   const total = groups.reduce((sum, group) => sum + group.artworkCount, 0)
-  return groups
+  const sortedGroups = groups
     .filter(({ artworkCount }) => artworkCount > 0)
-    .map(({ groupId, name, artworkCount }, index) => ({
+    .sort((a, b) => b.artworkCount - a.artworkCount)
+
+  return sortedGroups.map(({ groupId, name, artworkCount }, index) => {
+    // 饼图首尾相接，最后一个扇区轮到首色时改用第二种颜色。
+    const colorIndex = index % schemeTableau10.length
+    const wrapsToFirst = index > 0 && index === sortedGroups.length - 1 && colorIndex === 0
+    return {
       id: groupId,
       name,
       value: artworkCount,
       ratio: artworkCount / total,
-      color: schemeTableau10[index % schemeTableau10.length] ?? 'var(--chart-1)',
-    }))
+      color: schemeTableau10[wrapsToFirst ? 1 : colorIndex] ?? 'var(--chart-1)',
+    }
+  })
 }
 
 /**
