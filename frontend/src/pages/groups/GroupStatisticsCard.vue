@@ -8,6 +8,7 @@ import VisNestedDonut, { VisNestedDonutSelectors } from '@unovis/vue/components/
 import VisTooltip from '@unovis/vue/components/tooltip'
 import VisBulletLegend from '@unovis/vue/html-components/bullet-legend'
 import { computed, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { statisticsQueryKeys } from '@/features/library'
 import { listGroupCombinations } from '@/features/statistics'
@@ -34,6 +35,7 @@ type GroupPieSegment = NestedDonutSegment<GroupChartItem>
 type GroupChordRibbon = ChordRibbon<GroupChordNode, GroupChordLink>
 
 const props = defineProps<{ groups: ArtworkGroup[] }>()
+const router = useRouter()
 const combinations = useQuery({
   queryKey: statisticsQueryKeys.groupCombinations(),
   queryFn: listGroupCombinations,
@@ -56,6 +58,23 @@ const legendItems = computed<GroupLegendItem[]>(() =>
 const visibleItems = computed(() => legendItems.value.filter((item) => !item.inactive))
 const pairs = computed(() => groupPairs(chartItems.value, combinations.data.value ?? []))
 const chordData = computed(() => groupChord(visibleItems.value, pairs.value))
+
+function openGroup({ data }: GroupPieSegment): void {
+  const group = data.values[0]
+  if (!group) return
+  void router
+    .push({ path: '/gallery', query: { groupId: String(group.id) } })
+    .then(() => window.scrollTo({ top: 0 }))
+}
+
+function openSharedArtworks({ data }: GroupChordRibbon): void {
+  void router
+    .push({
+      path: '/gallery',
+      query: { groupId: [data.source.id, data.target.id], groupMatch: 'all' },
+    })
+    .then(() => window.scrollTo({ top: 0 }))
+}
 
 function toggleLegendItem(_item: BulletLegendItemInterface, index: number): void {
   const item = legendItems.value[index]
@@ -80,8 +99,9 @@ function toggleLegendItem(_item: BulletLegendItemInterface, index: number): void
           :hide-overflowing-segment-labels="false"
           :value="(item: GroupChartItem) => item.value"
           :segment-color="({ data }: GroupPieSegment) => data.values[0]?.color"
+          :events="{ [VisNestedDonutSelectors.segment]: { click: openGroup } }"
           :attributes="{
-            [VisNestedDonutSelectors.segment]: { 'data-segment': '' },
+            [VisNestedDonutSelectors.segment]: { 'data-segment': '', cursor: 'pointer' },
             [VisNestedDonutSelectors.segmentArc]: { 'data-arc': '' },
           }"
         />
@@ -105,6 +125,8 @@ function toggleLegendItem(_item: BulletLegendItemInterface, index: number): void
           :node-width="12"
           :link-color="(link: GroupChordRibbon['data']) => link.source.color"
           :pad-angle="Math.min(0.02, Math.PI / chordData.nodes.length)"
+          :events="{ [VisChordDiagramSelectors.link]: { click: openSharedArtworks } }"
+          :attributes="{ [VisChordDiagramSelectors.link]: { cursor: 'pointer' } }"
         />
         <VisTooltip
           :triggers="{
