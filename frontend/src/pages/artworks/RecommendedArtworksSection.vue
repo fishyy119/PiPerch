@@ -12,8 +12,6 @@ import { errorMessage } from '@/shared/errors'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { cn } from '@ui/cn'
-import { SettingsPopover } from '@ui/settings-popover'
-import { Slider } from '@ui/slider'
 import { toast } from '@ui/toast'
 
 const props = defineProps<{ remoteId: number }>()
@@ -52,32 +50,18 @@ async function refreshRecommendations(): Promise<void> {
 <template>
   <Card as="section" class="relative p-5 sm:p-6">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 class="font-semibold">Pixiv 推荐</h2>
-        <p class="mt-1 text-xs text-muted-foreground">根据当前作品推荐，可选中后提交下载。</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          :disabled="recommendationsQuery.isFetching.value"
-          @click="refreshRecommendations"
-        >
-          <RefreshCw
-            :class="cn({ 'animate-spin': recommendationsQuery.isFetching.value })"
-            :size="18"
-          />
-          刷新
-        </Button>
-        <SettingsPopover title="Pixiv 推荐显示设置">
-          <div class="space-y-2">
-            <p class="text-sm font-medium">卡片大小</p>
-            <div class="flex items-center gap-3">
-              <Slider v-model="cardWidth" class="flex-1" :min="120" :max="320" :step="10" />
-              <output class="w-11 text-right text-xs tabular-nums">{{ cardWidth }}px</output>
-            </div>
-          </div>
-        </SettingsPopover>
-      </div>
+      <h2 class="font-semibold">Pixiv 推荐</h2>
+      <Button
+        variant="secondary"
+        :disabled="recommendationsQuery.isFetching.value"
+        @click="refreshRecommendations"
+      >
+        <RefreshCw
+          :class="cn({ 'animate-spin': recommendationsQuery.isFetching.value })"
+          :size="18"
+        />
+        刷新
+      </Button>
     </div>
     <p v-if="recommendationsQuery.isPending.value" class="py-8 text-sm text-muted-foreground">
       正在读取 Pixiv 推荐…

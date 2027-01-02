@@ -1,14 +1,23 @@
+<script lang="ts">
+import type { MasonryAnchor } from '@/shared/useMasonry'
+
+// 所有图库视图共用最近一次浏览位置，按图片身份恢复。
+let savedAnchor: MasonryAnchor | undefined
+</script>
+
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { usePreference } from '@/app/usePreference'
 import { artworkMediaUrl, type ArtworkSummary, listArtworkImages } from '@/features/artworks'
 import { artworkQueryKeys } from '@/features/library'
+import { useMasonry } from '@/shared/useMasonry'
 import { type LightboxAction, LightboxGallery, type LightboxItem } from '@ui/lightbox-gallery'
 
 import GalleryMasonryImage from '../components/GalleryMasonryImage.vue'
-import { galleryMediaItems, galleryNavigationRouteState, useGalleryMasonry } from '../feature'
+import { galleryMediaItems, galleryNavigationRouteState } from '../feature'
 
 const props = defineProps<{
   artworks: readonly ArtworkSummary[]
@@ -31,27 +40,17 @@ const lightboxItems = computed(() =>
 const lightboxActions: readonly LightboxAction[] = [
   { title: '查看作品详情', icon: 'icon-[mdi--information]', action: openArtworkDetail },
 ]
-const root = ref<HTMLElement | null>(null)
-const { visibleItems, totalHeight, columnWidth, gap, scrollMargin, focusedKey } = useGalleryMasonry(
-  root,
-  items,
-)
-const renderedItems = computed(() =>
-  visibleItems.value.flatMap((position) => {
-    const item = items.value[position.index]
-    return item ? [{ item, position }] : []
-  }),
-)
-
-function handleFocusOut(event: FocusEvent): void {
-  if (
-    event.currentTarget instanceof HTMLElement &&
-    event.relatedTarget instanceof Node &&
-    event.currentTarget.contains(event.relatedTarget)
-  )
-    return
-  focusedKey.value = null
-}
+const root = useTemplateRef<HTMLElement>('root')
+const imageWidth = usePreference('gallery.masonryImageWidth')
+const { renderedItems, totalHeight, getAnchor } = useMasonry(root, items, imageWidth, {
+  // 为页面顶部的固定工具栏预留滚动空间，与图片内容无关。
+  scrollPaddingStart: 64,
+  initialAnchor: savedAnchor,
+})
+onBeforeUnmount(() => {
+  const anchor = getAnchor()
+  if (anchor) savedAnchor = anchor
+})
 
 function openArtworkDetail({ key }: LightboxItem): void {
   const item = items.value.find((item) => item.key === key)
@@ -79,15 +78,10 @@ function openArtworkDetail({ key }: LightboxItem): void {
       :style="{ height: `${String(totalHeight)}px`, overflowAnchor: 'none' }"
     >
       <div
-        v-for="{ item, position } in renderedItems"
+        v-for="{ item, style } in renderedItems"
         :key="item.key"
         class="absolute top-0 left-0"
-        :style="{
-          width: `${String(columnWidth)}px`,
-          transform: `translate(${String(position.lane * (columnWidth + gap))}px, ${String(position.start - scrollMargin)}px)`,
-        }"
-        @focusin="focusedKey = item.key"
-        @focusout="handleFocusOut"
+        :style="style"
       >
         <GalleryMasonryImage :item="item" @open="open(item.key)" />
       </div>

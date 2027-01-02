@@ -16,6 +16,7 @@ export interface PreferenceConfig {
     authorColumns: number
   }
   artworkDetail: {
+    masonryImageWidth: number
     relatedCardWidth: number
     relatedCount: number
   }
@@ -40,6 +41,7 @@ export const PREFERENCE_DEFAULTS: PreferenceConfig = {
     authorColumns: 1,
   },
   artworkDetail: {
+    masonryImageWidth: 320,
     relatedCardWidth: 160,
     relatedCount: 12,
   },

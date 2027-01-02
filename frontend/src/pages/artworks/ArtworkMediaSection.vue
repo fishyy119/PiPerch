@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  FolderHeart,
-  Heart,
-  Images,
-  Plus,
-  Trash2,
-} from '@lucide/vue'
+import { ExternalLink, FolderHeart, Heart, Images, Plus, Trash2 } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
+import { usePreference } from '@/app/usePreference'
 import CreateGroupDialog from '@/components/CreateGroupDialog.vue'
 import { notifyFavoriteUpdate, replaceFavoriteState } from '@/features/favorites'
 import { bulkUpdateArtworkGroups, createGroupAndAddArtwork, listGroups } from '@/features/groups'
@@ -25,12 +17,13 @@ import {
   updateArtworkDetail,
 } from '@/features/library'
 import { errorMessage } from '@/shared/errors'
-import { type KeyboardShortcut, useKeyboardShortcuts } from '@/shared/useKeyboardShortcuts'
+import type { KeyboardShortcut } from '@/shared/useKeyboardShortcuts'
+import { useMasonry } from '@/shared/useMasonry'
 import { Button } from '@ui/button'
 import { Card } from '@ui/card'
 import { Checkbox } from '@ui/checkbox'
-import { cn } from '@ui/cn'
 import { ConfirmDialog } from '@ui/confirm-dialog'
+import { ManagedImage } from '@ui/image'
 import { LightboxGallery, type LightboxItem } from '@ui/lightbox-gallery'
 import { Popover } from '@ui/popover'
 
@@ -42,9 +35,6 @@ import {
   deleteArtworks,
 } from './feature'
 
-const PAGE_SELECTOR_ITEM_SIZE_PX = 80
-const PAGE_SELECTOR_GAP_PX = 8
-
 const props = withDefaults(
   defineProps<{ artwork: ArtworkDetail; lightboxShortcuts?: readonly KeyboardShortcut[] }>(),
   { lightboxShortcuts: () => [] },
@@ -52,10 +42,7 @@ const props = withDefaults(
 
 const router = useRouter()
 const queryClient = useQueryClient()
-const selectedMediaKey = ref<string | null>(null)
-const pageSelectorExpanded = ref(false)
-const pageSelectorGrid = ref<HTMLElement | null>(null)
-const pageSelectorColumns = ref(Number.POSITIVE_INFINITY)
+const imageWidth = usePreference('artworkDetail.masonryImageWidth')
 const deleteOpen = ref(false)
 const groupsOpen = ref(false)
 const createGroupOpen = ref(false)
@@ -125,98 +112,45 @@ const createAndAddGroupMutation = useMutation({
   },
 })
 
-const pageIndexes = computed(() =>
-  props.artwork.images
-    .filter((image) => image.role === 'page')
-    .map((image) => image.pageIndex)
-    .filter((page): page is number => page !== null)
-    .sort((left, right) => left - right),
-)
-const currentPage = computed(
-  () =>
-    pageIndexes.value.find((page) => mediaUrl(page) === selectedMediaKey.value) ??
-    pageIndexes.value[0] ??
-    null,
-)
-const previewUrl = computed(() => {
-  if (props.artwork.artworkType !== 'ugoira' && currentPage.value === null) return ''
-  return mediaUrl(currentPage.value ?? 0)
+const pages = computed(() => {
+  const { artworkType, images, localArtworkId, title } = props.artwork
+  if (artworkType === 'ugoira') return []
+
+  return images
+    .filter((image) => image.role === 'page' && image.pageIndex !== null)
+    .sort((left, right) => (left.pageIndex ?? 0) - (right.pageIndex ?? 0))
+    .map(({ pageIndex, width, height }, index) => {
+      const src = artworkMediaUrl(localArtworkId, artworkType, pageIndex ?? 0)
+      return {
+        key: src,
+        src,
+        alt: images.length > 1 ? `${title} 第 ${String(index + 1)} 页` : title,
+        aspectRatio: width && height ? width / height : 1,
+      }
+    })
 })
 const lightboxItems = computed<LightboxItem[]>(() => {
-  if (props.artwork.artworkType === 'ugoira') {
-    return [{ key: previewUrl.value, src: previewUrl.value, alt: props.artwork.title }]
-  }
-  return pageIndexes.value.map((page, index) => ({
-    key: mediaUrl(page),
-    src: mediaUrl(page),
-    alt:
-      pageIndexes.value.length > 1
-        ? `${props.artwork.title} 第 ${String(index + 1)} 页`
-        : props.artwork.title,
-  }))
+  const { artworkType, localArtworkId, title } = props.artwork
+  if (artworkType !== 'ugoira') return pages.value
+  const src = artworkMediaUrl(localArtworkId, artworkType, 0)
+  return [{ key: src, src, alt: title }]
 })
-const visiblePageIndexes = computed(() =>
-  pageSelectorExpanded.value
-    ? pageIndexes.value
-    : pageIndexes.value.slice(0, pageSelectorColumns.value),
-)
-const pageSelectorCanExpand = computed(
-  () =>
-    Number.isFinite(pageSelectorColumns.value) &&
-    pageIndexes.value.length > pageSelectorColumns.value,
-)
+
+const viewport = useTemplateRef<HTMLElement>('viewport')
+const content = useTemplateRef<HTMLElement>('content')
+const { renderedItems, totalHeight } = useMasonry(content, pages, imageWidth, {
+  viewport,
+  overscan: 2,
+  centerWhenSparse: true,
+})
 
 watch(
   () => props.artwork.localArtworkId,
   () => {
-    selectedMediaKey.value = null
-    pageSelectorExpanded.value = false
     groupsOpen.value = false
     createGroupOpen.value = false
   },
 )
-
-watch(
-  pageSelectorGrid,
-  (element, _previous, onCleanup) => {
-    if (element === null) return
-
-    const updateColumns = (width: number) => {
-      if (width <= 0) return
-      pageSelectorColumns.value = Math.max(
-        1,
-        Math.floor(
-          (width + PAGE_SELECTOR_GAP_PX) / (PAGE_SELECTOR_ITEM_SIZE_PX + PAGE_SELECTOR_GAP_PX),
-        ),
-      )
-    }
-    updateColumns(element.clientWidth)
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0]
-      if (entry !== undefined) updateColumns(entry.contentRect.width)
-    })
-    observer.observe(element)
-    onCleanup(() => observer.disconnect())
-  },
-  { flush: 'post' },
-)
-
-function mediaUrl(page: number): string {
-  return artworkMediaUrl(props.artwork.localArtworkId, props.artwork.artworkType, page)
-}
-
-function mediaThumbnailUrl(page: number): string {
-  return `${mediaUrl(page)}/thumbnail`
-}
-
-function selectAdjacentPage(offset: -1 | 1): void {
-  if (props.artwork.artworkType === 'ugoira') return
-
-  const currentIndex = pageIndexes.value.indexOf(currentPage.value ?? -1)
-  const nextPage = pageIndexes.value[currentIndex + offset]
-  if (nextPage !== undefined) selectedMediaKey.value = mediaUrl(nextPage)
-}
 
 function toggleFavorite(): void {
   favoriteMutation.mutate({
@@ -244,26 +178,35 @@ function createAndAddGroup(name: string): void {
     name,
   })
 }
-
-useKeyboardShortcuts(() =>
-  props.artwork.artworkType === 'ugoira' || pageIndexes.value.length <= 1
-    ? []
-    : [
-        { key: 'ArrowLeft', action: () => selectAdjacentPage(-1) },
-        { key: 'ArrowRight', action: () => selectAdjacentPage(1) },
-      ],
-)
 </script>
 
 <template>
   <Card as="section" class="overflow-hidden">
-    <LightboxGallery
-      v-slot="{ open }"
-      v-model:active-key="selectedMediaKey"
-      :items="lightboxItems"
-      :shortcuts="lightboxShortcuts"
-    >
-      <div class="h-80 bg-muted/40 sm:h-120">
+    <LightboxGallery v-slot="{ open }" :items="lightboxItems" :shortcuts="lightboxShortcuts">
+      <div
+        v-if="pages.length > 1"
+        ref="viewport"
+        :key="artwork.localArtworkId"
+        class="max-h-240 scrollbar-none overflow-y-auto overscroll-y-auto bg-muted/40"
+      >
+        <div
+          ref="content"
+          class="relative"
+          :style="{ height: `${String(totalHeight)}px`, overflowAnchor: 'none' }"
+        >
+          <Button
+            v-for="{ item: page, style } in renderedItems"
+            :key="page.key"
+            variant="blank"
+            class="absolute top-0 left-0 block overflow-hidden bg-muted"
+            :style="style"
+            @click="open(page.key)"
+          >
+            <ManagedImage class="block size-full object-contain" :src="page.src" :alt="page.alt" />
+          </Button>
+        </div>
+      </div>
+      <div v-else class="h-80 bg-muted/40 sm:h-120">
         <button
           type="button"
           class="flex size-full items-center justify-center p-2 sm:p-4"
@@ -271,53 +214,13 @@ useKeyboardShortcuts(() =>
         >
           <img
             class="block h-auto max-h-full w-auto max-w-full object-contain"
-            :src="previewUrl"
+            :src="lightboxItems[0]?.src"
             :alt="artwork.title"
             decoding="async"
           />
         </button>
       </div>
     </LightboxGallery>
-
-    <div v-if="artwork.artworkType !== 'ugoira' && pageIndexes.length > 1" class="border-t p-3">
-      <div
-        ref="pageSelectorGrid"
-        class="grid grid-cols-[repeat(auto-fill,5rem)] justify-between gap-2"
-      >
-        <button
-          v-for="page in visiblePageIndexes"
-          :key="page"
-          type="button"
-          :class="
-            cn(
-              'relative size-20 overflow-hidden rounded-lg bg-muted ring-primary transition',
-              currentPage === page ? 'ring-2' : 'opacity-65 hover:opacity-100',
-            )
-          "
-          @click="selectedMediaKey = mediaUrl(page)"
-        >
-          <img
-            class="size-full object-cover"
-            :src="mediaThumbnailUrl(page)"
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-          <span
-            class="absolute right-1 bottom-1 rounded bg-foreground/65 px-1.5 text-xs text-background dark:bg-background/65 dark:text-foreground"
-          >
-            {{ page + 1 }}
-          </span>
-        </button>
-      </div>
-      <div v-if="pageSelectorCanExpand" class="mt-2 flex justify-center">
-        <Button variant="ghost" size="small" @click="pageSelectorExpanded = !pageSelectorExpanded">
-          <ChevronUp v-if="pageSelectorExpanded" :size="15" />
-          <ChevronDown v-else :size="15" />
-          {{ pageSelectorExpanded ? '收起' : '展开全部' }}
-        </Button>
-      </div>
-    </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t p-3 sm:p-4">
       <div class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -326,7 +229,7 @@ useKeyboardShortcuts(() =>
           {{ artwork.ugoiraFrames.length }} 帧 · 自动循环播放
         </span>
         <span v-else>
-          第 {{ (currentPage ?? 0) + 1 }} / {{ artwork.pageCount }} 页 ·
+          共 {{ artwork.pageCount }} 页 ·
           {{ artworkTypeLabel(artwork.artworkType) }}
         </span>
       </div>

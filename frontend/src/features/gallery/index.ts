@@ -14,4 +14,3 @@ export {
 } from './gallery-navigation'
 export { useGallerySelectionStore } from './gallery-selection'
 export { useGalleryFilterOptions } from './useGalleryFilterOptions'
-export { useGalleryMasonry } from './useGalleryMasonry'

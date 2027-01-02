@@ -5,8 +5,6 @@ import { computed } from 'vue'
 import { usePreference } from '@/app/usePreference'
 import { artworkQueryKeys } from '@/features/library'
 import { Card } from '@ui/card'
-import { SettingsPopover } from '@ui/settings-popover'
-import { Slider } from '@ui/slider'
 
 import { listRelatedArtworks } from './feature'
 import RelatedArtworkCard from './RelatedArtworkCard.vue'
@@ -32,34 +30,8 @@ const gridStyle = computed(() => ({
       v-if="relatedQuery.isPlaceholderData.value"
       class="absolute inset-0 z-10 cursor-progress"
     />
-    <div class="mb-4 flex items-start justify-between gap-3">
-      <div>
-        <h2 class="font-semibold">相关作品</h2>
-        <p class="mt-1 text-xs text-muted-foreground">
-          根据本地作品的作者、共享标签和共享分组推荐。
-        </p>
-      </div>
-      <SettingsPopover title="相关作品显示设置">
-        <div class="w-64 space-y-4">
-          <div class="space-y-2">
-            <p class="text-sm font-medium">卡片大小</p>
-            <div class="flex items-center gap-3">
-              <Slider v-model="cardWidth" class="flex-1" :min="120" :max="320" :step="10" />
-              <output class="w-11 text-right text-xs tabular-nums">{{ cardWidth }}px</output>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <p class="text-sm font-medium">显示数量</p>
-            <div class="flex items-center gap-3">
-              <Slider v-model.lazy="relatedCount" class="flex-1" :min="10" :max="50">
-                <template #value="{ value }">
-                  <output class="w-11 text-right text-xs tabular-nums">{{ value }}</output>
-                </template>
-              </Slider>
-            </div>
-          </div>
-        </div>
-      </SettingsPopover>
+    <div class="mb-4">
+      <h2 class="font-semibold">相关作品</h2>
     </div>
     <p v-if="relatedQuery.isPending.value" class="py-8 text-sm text-muted-foreground">
       正在查找相关作品…
